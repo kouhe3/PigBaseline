@@ -15,8 +15,9 @@ import os
 import sys
 from pathlib import Path
 
-DEFAULT_ROOT = r"C:\Games\Bad Piggies"
-MANIFEST = Path(__file__).resolve().parents[2] / "docs" / "manifest-bp-1.0-pc.json"
+REPO = Path(__file__).resolve().parents[2]
+DEFAULT_ROOT = str(REPO / "oracle" / "bp-1.0-pc")
+MANIFEST = REPO / "docs" / "manifest-bp-1.0-pc.json"
 SKIP = {"BadPiggies_Data/output_log.txt"}
 
 

@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_DLL = r"C:\Games\Bad Piggies\BadPiggies_Data\Managed\Assembly-CSharp.dll"
+DEFAULT_DLL = str(REPO / "oracle" / "bp-1.0-pc" / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll")
 FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-body-defaults.json"
 CACHE = REPO / "probe" / "out" / "il"
 ILSPY = os.environ.get("ILSPY", "ilspycmd")

@@ -12,7 +12,7 @@
 | 版本矩阵 | `docs/versions.md` | — |
 | 一次性探测目录 | `probe/`（gitignored） | — |
 | 仪器目录 | `tools/` | — |
-| 只读 oracle | `C:\Games\Bad Piggies`（1.0 PC RePack；清单见 `docs/manifest-bp-1.0-pc.json`） | `BP_ROOT` / `BP_MAIN_DATA` / `BP_ASSEMBLY` |
+| 只读 oracle | `oracle/bp-1.0-pc`（1.0 PC RePack；gitignored；清单见 `docs/manifest-bp-1.0-pc.json`） | `BP_ROOT` / `BP_MAIN_DATA` / `BP_ASSEMBLY` |
 | backlog 发布 | `docs/agents/issue-tracker.md`（未装；暂用 `tasks/plan.md`） | — |
 | 配套文件 | `docs/agents/issue-tracker.md` / `triage-labels.md` / `domain.md`（mattpocock 侧，未装） | — |
 | 门禁 | `uv run --no-project --with UnityPy python tools/assets/globals.py --check`；`python tools/assets/manifest.py --check`；`python tools/il/body_defaults.py --check`；`bash C:\Users\K\.omp\agent\skills\face-spaghetti\scripts\append-only-check.sh --worktree` | — |
@@ -34,6 +34,6 @@
 
 | 资源 | 隔离方式 | 恢复命令 |
 |---|---|---|
-| 游戏安装 `C:\Games\Bad Piggies` | 只读；任何仪器不得写入 | 用 `docs/manifest-bp-1.0-pc.json` 校验，不重装 |
+| 游戏 oracle `oracle/bp-1.0-pc` | 只读；任何仪器不得写入；gitignored | 用 `docs/manifest-bp-1.0-pc.json` 校验 |
 | 游戏存档 `%USERPROFILE%\AppData\LocalLow\Rovio\Bad Piggies` | 运行游戏前备份；探测优先不启动游戏 | 备份目录原地还原 |
 

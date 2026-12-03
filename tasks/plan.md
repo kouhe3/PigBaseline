@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Piggies` (sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/assets/manifest.py --check` + `python tools/il/body_defaults.py --check` | round=2 | status=done | date=2026-12-03
+gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `oracle/bp-1.0-pc` (sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/assets/manifest.py --check` + `python tools/il/body_defaults.py --check` | round=4 | status=done | date=2026-12-03
 
 ## 范围
 
@@ -34,5 +34,18 @@ gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Pig
 
 结果：1.0 / 1.3 / 1.5.1 的 TimeManager 与 PhysicsManager 九个字段全同；8 类刚体默认值全同。引擎从 3.5.6f2 → 4.1.2f1（Android 1.3）→ 4.2.1f4（Windows 1.5.1）；关卡存储从 BuildSettings（1.0，95 个关卡场景）迁到 AssetBundles（1.3/1.5.1，BuildSettings 0 个关卡场景）。
 
-未测：1.3.0 Windows `mainData`；1.1.0 / 1.2.0 / 1.5.0。
+未测：1.1.0 / 1.2.0 / 1.5.0。
+
+## Round 3
+
+- [x] 用 Advanced Installer `/extract` 解出 1.3.0 Windows 完整树（`9D1A059`）
+- [x] 1.3.0 Windows globals + body defaults
+
+结果：1.3.0 Windows 与 Android 同为 Unity `4.1.2f1`；TimeManager/PhysicsManager 与 1.0 相同；8 类刚体默认值相同；BuildSettings 20 个场景、0 个关卡场景。1.3 起关卡已进 AssetBundles。
+
+## Round 4
+
+- [x] 1.0 oracle 从站内 RePack RAR 恢复到 `oracle/bp-1.0-pc`（gitignored）
+- [x] 244 文件与旧 manifest 逐项一致
+- [x] 三个仪器的默认路径切到新 oracle
 

@@ -14,7 +14,8 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_MAIN = r"C:\Games\Bad Piggies\BadPiggies_Data\mainData"
+REPO = Path(__file__).resolve().parents[2]
+DEFAULT_MAIN = str(REPO / "oracle" / "bp-1.0-pc" / "BadPiggies_Data" / "mainData")
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "bp-1.0-globals.json"
 
 
