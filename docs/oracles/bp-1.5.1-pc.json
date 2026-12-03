@@ -1,0 +1,354 @@
+{
+  "BP.ico": {
+    "sha256": "53b8f648293cafd68be882165c0080f60c570aba3525a0d9be4be2e6cba8cf44",
+    "size": 148715
+  },
+  "BadPiggies.exe": {
+    "sha256": "1c703adc47e9f3563b22b443352105de89dbeba358298970a40e624af1c88c89",
+    "size": 10518088
+  },
+  "BadPiggies.gdf": {
+    "sha256": "f66905952ca4fadead2fa08400ac5c64d6e23caf64ec3216c918ca44e5ef56d7",
+    "size": 264776
+  },
+  "BadPiggies_Data/Managed/Assembly-CSharp-firstpass.dll": {
+    "sha256": "d13a0c673481292d9b2429223f0be5a138b1f0eb8b8bf56a34529e4f48ea9118",
+    "size": 39424
+  },
+  "BadPiggies_Data/Managed/Assembly-CSharp.dll": {
+    "sha256": "d37b9bf7740ac9cdcbb9346dfb9855aa9074d85da7fcc47fda56006c4e89c005",
+    "size": 689664
+  },
+  "BadPiggies_Data/Managed/Ionic.Zip.dll": {
+    "sha256": "3b3e541682e48f3fd2872f85a06278da2f3e7877ee956da89b90d732a1eaa0bd",
+    "size": 462336
+  },
+  "BadPiggies_Data/Managed/Mono.Security.dll": {
+    "sha256": "e19a96bb825b13ddefba0000d69f77ab098cebc992fa48288d1695905734bb3d",
+    "size": 292864
+  },
+  "BadPiggies_Data/Managed/P31RestKit.dll": {
+    "sha256": "ec7e8a0d18c0ccc86d2b4bc4309268064ec638366a8e6ac875a4ff011aad7079",
+    "size": 54272
+  },
+  "BadPiggies_Data/Managed/System.Core.dll": {
+    "sha256": "421413b3d094a771f2c8abf82a6f028601e169bc3b8f549f92d2ce04ba7e181c",
+    "size": 268288
+  },
+  "BadPiggies_Data/Managed/System.Xml.dll": {
+    "sha256": "e09e2e51c72e0e7c83b5a62ed583a1625c1df76ffbc032e54033959eab2004f3",
+    "size": 1232384
+  },
+  "BadPiggies_Data/Managed/System.dll": {
+    "sha256": "c54cfd699740c2bd2fa8908c0332906909ebc351039cbdec7ee1758a4a25c165",
+    "size": 1069568
+  },
+  "BadPiggies_Data/Managed/UnityEngine.dll": {
+    "sha256": "0317a8a12c471667702aaabac4d6beb8faec7701a7eae0d0217709ae8e80faa7",
+    "size": 507392
+  },
+  "BadPiggies_Data/Managed/mscorlib.dll": {
+    "sha256": "926c8364b1a4131975867475c951e1569dd139aee1e0f1fa68dbe37fd0aa5855",
+    "size": 2496512
+  },
+  "BadPiggies_Data/Mono/etc/mono/1.0/DefaultWsdlHelpGenerator.aspx": {
+    "sha256": "d87d5196b2ae2abf4e673315e1fd22c3a44df80192f23e89b78108579c287524",
+    "size": 58196
+  },
+  "BadPiggies_Data/Mono/etc/mono/1.0/machine.config": {
+    "sha256": "1ba3755323483de257587a7276180c65d96824d441f95feb28f819e77a0cf767",
+    "size": 17259
+  },
+  "BadPiggies_Data/Mono/etc/mono/2.0/Browsers/Compat.browser": {
+    "sha256": "8a1082057ac5681dcd4e9c227ed7fb8eb42ac1618963b5de3b65739dd77e2741",
+    "size": 1605
+  },
+  "BadPiggies_Data/Mono/etc/mono/2.0/DefaultWsdlHelpGenerator.aspx": {
+    "sha256": "ae044cd9cc2c7c42f8864195125ab440472d657e5f0d55e131f7890bd45c518a",
+    "size": 60453
+  },
+  "BadPiggies_Data/Mono/etc/mono/2.0/machine.config": {
+    "sha256": "2d2fccb3f1afe931f7f4df289caf9fcfa31578b4fb4e1f610d3530832848e70a",
+    "size": 27626
+  },
+  "BadPiggies_Data/Mono/etc/mono/2.0/settings.map": {
+    "sha256": "ca89036b7d7f1ae9311a6a2fbcf05fc5b997bd43fd21dd54e11c18018ef65f08",
+    "size": 2618
+  },
+  "BadPiggies_Data/Mono/etc/mono/2.0/web.config": {
+    "sha256": "3c1a76a5849074b437d297656a208a3bef6d84b982153542b9c797046c601dfc",
+    "size": 11686
+  },
+  "BadPiggies_Data/Mono/etc/mono/browscap.ini": {
+    "sha256": "4ddd50f31fb968f30bedefc253a46dc3f2890192d05cdaa9e0a64a056eee807e",
+    "size": 311984
+  },
+  "BadPiggies_Data/Mono/etc/mono/config": {
+    "sha256": "b585c70c70c88b3e03489361558f5d711c2ef71df9baaf37d92dbf95fbf6cd92",
+    "size": 1691
+  },
+  "BadPiggies_Data/Mono/etc/mono/mconfig/config.xml": {
+    "sha256": "0c56e34c69124510fa8c19e7b4c2ca6c1c4ff460ae19f798dd0ca035809e396d",
+    "size": 25817
+  },
+  "BadPiggies_Data/Mono/mono.dll": {
+    "sha256": "19d80f8dd8861ac089b3bcd3f09f197c790b548c862a041287ed5dff82997e33",
+    "size": 2099712
+  },
+  "BadPiggies_Data/Plugins/Common.dll": {
+    "sha256": "a05e097241052c9cb1c0f7802630f60d19a360ef76079297480d6ff25916ba4f",
+    "size": 33280
+  },
+  "BadPiggies_Data/Plugins/Ionic.Zip.dll": {
+    "sha256": "3b3e541682e48f3fd2872f85a06278da2f3e7877ee956da89b90d732a1eaa0bd",
+    "size": 462336
+  },
+  "BadPiggies_Data/Plugins/P31RestKit.dll": {
+    "sha256": "ec7e8a0d18c0ccc86d2b4bc4309268064ec638366a8e6ac875a4ff011aad7079",
+    "size": 54272
+  },
+  "BadPiggies_Data/Resources/unity default resources": {
+    "sha256": "8a3ab3886e07cd72c09f9def01adeebdd1fcda66090ea9a57d09717c485e4716",
+    "size": 1563005
+  },
+  "BadPiggies_Data/Resources/unity_builtin_extra": {
+    "sha256": "fec765e8109c97ea4b44ee133a85ea837c9e1855ed87209bba727ab2e666b758",
+    "size": 357648
+  },
+  "BadPiggies_Data/ScreenSelector.bmp": {
+    "sha256": "b03dfb5f53fe64c0f430485a858aabdc6f4d06f5bcbc93cac3b4df4c110c52b7",
+    "size": 211302
+  },
+  "BadPiggies_Data/level0": {
+    "sha256": "c7fcf12f84ccfa7fe5f4b422a9c277b4c83719e0441fc6fd3fc0bdce44d6a92e",
+    "size": 171920
+  },
+  "BadPiggies_Data/level1": {
+    "sha256": "852639190e46d019b4befce0fcbfc68f85c0fa1c763d63aeaf5eaf7935ef98b3",
+    "size": 7032
+  },
+  "BadPiggies_Data/level10": {
+    "sha256": "87396d050ae0614b88bdc8c87766c1d46c3c382ce64f59e5f1c273446ea08ea5",
+    "size": 61496
+  },
+  "BadPiggies_Data/level11": {
+    "sha256": "3ed90ed8049096a01a77c8a7f1c54615cb7d3ab6dbbf3c91d8164e1e471df144",
+    "size": 54864
+  },
+  "BadPiggies_Data/level12": {
+    "sha256": "e397aaca1071ad81f135681b7c179c7bf1a3832c8a696f69c36752b18c48ebc6",
+    "size": 113712
+  },
+  "BadPiggies_Data/level13": {
+    "sha256": "14695cd50cd2b756100c7d62069572e42e23f9a37005ae27a38d059f4728d99f",
+    "size": 7912
+  },
+  "BadPiggies_Data/level14": {
+    "sha256": "7a71512dce768cb871d73da660e3b72f9b61e288a7c07c0d3cc27724394e7dc2",
+    "size": 22528
+  },
+  "BadPiggies_Data/level15": {
+    "sha256": "04991b1bec32c42410220c89681fcca0c278ce2bff9e82980cf5337a11789c1b",
+    "size": 160248
+  },
+  "BadPiggies_Data/level16": {
+    "sha256": "c22e20e69fda02a028642376e8d094f40a837f2c59cdc8c6702f07432392ead7",
+    "size": 171088
+  },
+  "BadPiggies_Data/level17": {
+    "sha256": "695c7fdfa74332352ffba96e8d2016453445766f82d7cc8bdb29210219f936fe",
+    "size": 6084
+  },
+  "BadPiggies_Data/level18": {
+    "sha256": "e0a6730fa4c3ef30d19750c1a2f66a18c93bcf6779477511a2e771bb918d96a9",
+    "size": 6952
+  },
+  "BadPiggies_Data/level19": {
+    "sha256": "ec6a536a79c598d6bf4d1e40718536d3b9c7ab34bb1c2b156e328500b7b12098",
+    "size": 8240
+  },
+  "BadPiggies_Data/level2": {
+    "sha256": "8d90d75793e611e145c76f3080ac8cba3224184c65596b50b8c910de4b1b94c6",
+    "size": 8816
+  },
+  "BadPiggies_Data/level20": {
+    "sha256": "9980057091b8ae716381cece15f8a42f0f732e3a3b47e089935c1ddce0a197c8",
+    "size": 75056
+  },
+  "BadPiggies_Data/level21": {
+    "sha256": "be0836718a9e42fd134cf705a92c5b697b7b39c3b38cecddc6b70883281504d1",
+    "size": 7408
+  },
+  "BadPiggies_Data/level22": {
+    "sha256": "928c76d52d983a2a981e7ef12cc8dcac1b332af927fb0ee311efe4cab228353e",
+    "size": 6512
+  },
+  "BadPiggies_Data/level23": {
+    "sha256": "0e8ba091549f1c44c05d69e69e910b9b67d970eb85a6c1bcdf8e1f1bdaad505f",
+    "size": 7408
+  },
+  "BadPiggies_Data/level24": {
+    "sha256": "2fbf957e60ee003c785e697f8e24ef636be76e8e277bf54e47ef468f03fc4c67",
+    "size": 11816
+  },
+  "BadPiggies_Data/level25": {
+    "sha256": "72e76b8786e85b3d8fa1047cfa946c127d52d17cabccdff67574a51a59923d04",
+    "size": 6512
+  },
+  "BadPiggies_Data/level3": {
+    "sha256": "661c413f7c636ddd554246feb928f3810d68668e0f919fefe759127b16892f15",
+    "size": 7032
+  },
+  "BadPiggies_Data/level4": {
+    "sha256": "b003789bf62a5a71ff779cf97d513eb254c3832a634a5ea094254c912a4794a4",
+    "size": 8760
+  },
+  "BadPiggies_Data/level5": {
+    "sha256": "3666c3524be01c04a5765a81bb927f557fd7a8c87109a4a6d6faabc9378a41cf",
+    "size": 7096
+  },
+  "BadPiggies_Data/level6": {
+    "sha256": "2cf76e6e9ee7eac8df50427d69fc6087b62ceb46bb6d37db1aa7523aaa67a27f",
+    "size": 7896
+  },
+  "BadPiggies_Data/level7": {
+    "sha256": "8be579a57fbf032f0af68afc609f6f167c847a82973fcae1627d454600a9b6ab",
+    "size": 4376
+  },
+  "BadPiggies_Data/level8": {
+    "sha256": "4fb16195eed4a01d9b9796c47d6427e452fca723943a71d5425a1d13dcb7d887",
+    "size": 106272
+  },
+  "BadPiggies_Data/level9": {
+    "sha256": "f3a705d6dede3f95297caffcf5e08b484e0425dd07d5abb48b35c3cad89e9889",
+    "size": 126160
+  },
+  "BadPiggies_Data/mainData": {
+    "sha256": "a66dc6b858f73972ec9c8f725524337fdfc10fe3c4de2a13256838e692cf5e11",
+    "size": 730032
+  },
+  "BadPiggies_Data/resources.assets": {
+    "sha256": "a1656f415c7ccdfdedfd649ec63d71bb055f4dbdfe2faa6c1058d35ab3266671",
+    "size": 43690736
+  },
+  "BadPiggies_Data/sharedassets0.assets": {
+    "sha256": "843569f08068c509c2f16c7540d37a5f7ffdc16c092dd49eec0f131a435e22ab",
+    "size": 42854316
+  },
+  "BadPiggies_Data/sharedassets1.assets": {
+    "sha256": "f22b10353ec02f24afa136a54679091b46308d0c492f3a5286fb5bee6ef162a6",
+    "size": 10488048
+  },
+  "BadPiggies_Data/sharedassets10.assets": {
+    "sha256": "aba164bebcba95f419d30b55a6378e9e489037bb2083c29369594b4d7b7fe011",
+    "size": 8478744
+  },
+  "BadPiggies_Data/sharedassets11.assets": {
+    "sha256": "12f4ba33d27b4cf3d9bef2582929bfd409b9cca474a336f304bb3622de58364d",
+    "size": 4284048
+  },
+  "BadPiggies_Data/sharedassets12.assets": {
+    "sha256": "bc0305b1a81c778e8690b8252b2b040ff272572acbfd952d09756cf4d8d678a5",
+    "size": 4283552
+  },
+  "BadPiggies_Data/sharedassets13.assets": {
+    "sha256": "5ba89c377e9028e9393bb50a1efeb40f1f1bd254fb554cfe3fe8c8560fd3cfd9",
+    "size": 4287468
+  },
+  "BadPiggies_Data/sharedassets14.assets": {
+    "sha256": "d6c4870d63972e79139a5b648e3f27b3b939a2b32dcf4449e7539378117d1ac0",
+    "size": 57580
+  },
+  "BadPiggies_Data/sharedassets15.assets": {
+    "sha256": "c2639bb87baee261fc1927238da2c2c72aac04ff32ea657703b8e1510bed5e11",
+    "size": 39616
+  },
+  "BadPiggies_Data/sharedassets16.assets": {
+    "sha256": "ab7452565c5856148c6ec47fe2ae3f71a3d95a307f6aeeeea1fbd7cb52383229",
+    "size": 38552
+  },
+  "BadPiggies_Data/sharedassets17.assets": {
+    "sha256": "9a4296bf82f84564ef10d32aabb6d81b5253a33d947cd632237d4b7c125ffcfc",
+    "size": 37484
+  },
+  "BadPiggies_Data/sharedassets18.assets": {
+    "sha256": "9dcf48861a47477c6b66de34554d18b2d0058c6c180a71738f20c8ac803e1b03",
+    "size": 35928
+  },
+  "BadPiggies_Data/sharedassets19.assets": {
+    "sha256": "47405134fa6702b48812b08a88521c33e307a8db2a050e220df72d8ee5170629",
+    "size": 563856
+  },
+  "BadPiggies_Data/sharedassets2.assets": {
+    "sha256": "f0c2f7feb05b9b8f8fc9a0ff2bd2872ab4e24a905392661646fb224e68cd95a2",
+    "size": 3256420
+  },
+  "BadPiggies_Data/sharedassets20.assets": {
+    "sha256": "9644728b4b9db034058aab317a86f088951e8cef4613cc6fa0970c73a0f77946",
+    "size": 6514148
+  },
+  "BadPiggies_Data/sharedassets21.assets": {
+    "sha256": "806ecffbb15a8ffb8fdc47056134e5ed36dd50a4840d1c535e44f705f462a3cf",
+    "size": 8693340
+  },
+  "BadPiggies_Data/sharedassets22.assets": {
+    "sha256": "62743ec315c406333cfae94d11aeb8c75fffe47eff6e28fbd30eb19d2a478e83",
+    "size": 3269428
+  },
+  "BadPiggies_Data/sharedassets23.assets": {
+    "sha256": "7b41282ae285ddbe2bf2a0dcb4801bc318d9f04467c96502f6ea077af4baa2a8",
+    "size": 35984
+  },
+  "BadPiggies_Data/sharedassets24.assets": {
+    "sha256": "241f2018fc9dad7812edeca044235316355f35799dde4b8472838ca4f7aae0e8",
+    "size": 3181980
+  },
+  "BadPiggies_Data/sharedassets25.assets": {
+    "sha256": "34e8b9ccf960cb11899e0e1bd661af26bd0fc5ead6dfe47b983f0c3fb9b289f0",
+    "size": 3184268
+  },
+  "BadPiggies_Data/sharedassets26.assets": {
+    "sha256": "68534a7a1218fee2ed05cb504df8562678493451053d36d60854881d32d398ab",
+    "size": 3181916
+  },
+  "BadPiggies_Data/sharedassets3.assets": {
+    "sha256": "043a22d424cef6798b710f33476a6a89c0554d9fad3d715b122b89f90bd93481",
+    "size": 3366428
+  },
+  "BadPiggies_Data/sharedassets4.assets": {
+    "sha256": "09d3704c4e73975ab663901e832e2dc1a643fdc8c07a1da198f1e7112786462e",
+    "size": 112940
+  },
+  "BadPiggies_Data/sharedassets5.assets": {
+    "sha256": "919a153c097b1dac9f45048ee1ca86b0ff5a68062469094fc05f4521f11e1f95",
+    "size": 3345532
+  },
+  "BadPiggies_Data/sharedassets6.assets": {
+    "sha256": "406d50ed70a1891f1c5b837d7922076e029118984f227b06b568ea6eed663c9e",
+    "size": 2298476
+  },
+  "BadPiggies_Data/sharedassets7.assets": {
+    "sha256": "afe6470d69effb4e9f3643ba9a61acd363ca9bbdc2c9f8c549bad839e96c6dcd",
+    "size": 3182020
+  },
+  "BadPiggies_Data/sharedassets8.assets": {
+    "sha256": "dc5097a9deebad72870a6b7249f77b863282827e08627b2f0ba991b75a05628f",
+    "size": 4112
+  },
+  "BadPiggies_Data/sharedassets9.assets": {
+    "sha256": "01b9730307baec6825a7dbbef6dd32a7bff446219cc60d7ea600c5db6a4054ce",
+    "size": 74724
+  },
+  "Info.txt": {
+    "sha256": "47de370568c411f667f1ecd8f4c7ffce223839ebbc969a70d0385c6c009ac604",
+    "size": 1822
+  },
+  "Uninstall.exe": {
+    "sha256": "d9525dcc4d56e734bf808d9ece6a0467862fb9a158560ca494a60a5606b9403f",
+    "size": 251590
+  },
+  "bplauncher.exe": {
+    "sha256": "0ed4657becdff49857205ff186a11d3b61bcce6fdaec5dabbd499c9e6dcd4b6f",
+    "size": 692224
+  }
+}
