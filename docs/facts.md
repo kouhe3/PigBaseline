@@ -1,0 +1,19 @@
+# Facts — PigBaseline
+
+等级：`L1` 猜测 / `L2` 静态证据（记录、文档）/ `L3` 可重放实测 / `L4` 实机观察。
+状态：`待证` / `已证（机制）` / `已证（行为）` / `已证（现象）` / `已证伪` / `过期` / `快照`。
+一行一 claim；`已证` 必须带限定词。
+
+| id | claim | 等级 | 出处 | 状态 | 影响 |
+|---|---|---|---|---|---|
+| F01 | 1.0 PC 的 TimeManager `Fixed Timestep = 0.019999999552965164`（50 Hz），`Maximum Allowed Timestep = 0.05000000074505806`，`m_TimeScale = 1.0` | L3 | `uv run --no-project --with UnityPy python tools/assets/globals.py --check`；`mainData` TimeManager | 已证（机制） | 所有每 tick 力/阻尼换算 |
+| F02 | 1.0 PC 的 PhysicsManager：重力 y = `-9.8100004196167`，`m_BounceThreshold = 2.0`，`m_SleepVelocity = 0.009999999776482582`，`m_SleepAngularVelocity = 0.009999999776482582`，`m_MaxAngularVelocity = 7.0`，`m_MinPenetrationForPenalty = 0.0010000000474974513`，`m_SolverIterationCount = 6` | L3 | 同上，`mainData` PhysicsManager | 已证（机制） | L0/L1 物理契约 |
+| F03 | 1.0 PC 的刚体默认值：BasePart `drag 0.2 / angularDrag 0.05 / constraints 56`；Balloon `2 / 0.5 / 48`；KingPig `0.5 / 1`（继承 constraints）；Pig `0.2 / 0.05 / 56`，低速时 drag 与 angularDrag 都走 `0.2+2.5×(1−|v|)` 斜坡；Sandbag `1 / 10 / 56`；Tail `1 / 0.2 / 56`；Wings `1 / 0.2 / 56`；FanPropeller 仅覆写 angularDrag `1` 或 `1000` | L3 | `python tools/il/body_defaults.py --check`；IL 反编译 `BasePart.cs:593-598`、`Balloon.cs:94-97`、`KingPig.cs:78-79`、`Pig.cs:186-190`、`Sandbag.cs:85-88`、`Tail.cs:53-56`、`Wings.cs:80-83`、`FanPropeller.cs:140,146` | 已证（机制） | 刚体默认值域 |
+| F04 | 1.0 PC 的 BuildSettings 共 108 个场景，其中 95 个 `Scenes/Levels/`：目录分组 Episode_1 36（含 Sandbox 5）、Episode_2 36、Episode_1_2_Cave 18、Episode_1_2_Sandbox 5；名字分组 `Level_*` 52、`test*` 43 | L3 | `globals.py` 的 `scenes` 字段；`mainData` BuildSettings | 已证（机制） | 版本/内容边界 |
+| F04b | `Level_*` 与 `test*` 哪些进入战役关卡列表尚未测 | L1 | 待读 `Episode1LevelSelection` / 关卡选择数据 | 待证 | 战役关卡数 |
+| F05 | Oracle 身份：1.0 PC RePack（KloneB@DGuY），Unity `3.5.6f2`；关键文件哈希见 `docs/manifest-bp-1.0-pc.json` | L3 | `python tools/assets/manifest.py --check` | 已证（机制） | 基准冻结 |
+| F06 | BPLE 不是基准：BPLE 684 类，2.4.3314 元数据覆盖其中 489 类；1.0 仅 257 类。BPLE 是 2.4.x 后期版本加 mod 层 | L2 | 会话内类集对比（`Assembly-CSharp` 目录 vs `global-metadata.dat`） | 已证（现象） | 排除 BPLE 出基准链 |
+| F07 | 1.0 运行期不改固定步长：全代码无 `fixedDeltaTime =` 赋值；`GameTime.cs:43,47` 只把 `Time.timeScale` 在 0/1 间切换 | L3 | `grep -rn "fixedDeltaTime\\s*="`、`grep -rn "Time.timeScale"`（`probe/out/il`） | 已证（机制） | F01 的 50 Hz 在运行时成立 |
+| F08 | 预测：1.5.1 的固定步长仍为 `0.02` | L1 | 待跑 `globals.py --main-data <1.5.1/mainData>` | 待证 | 版本轴物理 delta |
+| F09 | 预测：1.3.0 的刚体默认值与 1.0 相同 | L1 | 待跑 `body_defaults.py --assembly <1.3.0/Assembly-CSharp.dll>` | 待证 | 版本轴物理 delta |
+

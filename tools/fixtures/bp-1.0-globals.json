@@ -1,0 +1,30 @@
+{
+  "engine": "3.5.6f2",
+  "company": "Rovio",
+  "product": "Bad Piggies",
+  "time": {
+    "fixed": 0.019999999552965164,
+    "max": 0.05000000074505806,
+    "scale": 1.0
+  },
+  "physics": {
+    "gravityY": -9.8100004196167,
+    "bounceThreshold": 2.0,
+    "sleepVelocity": 0.009999999776482582,
+    "sleepAngularVelocity": 0.009999999776482582,
+    "maxAngularVelocity": 7.0,
+    "minPenetrationForPenalty": 0.0010000000474974513,
+    "solverIterationCount": 6
+  },
+  "scenes": {
+    "total": 108,
+    "levels": 95,
+    "episode_1": 36,
+    "episode_2": 36,
+    "episode_1_2_cave": 18,
+    "test": 43,
+    "sandbox": 5,
+    "named_level": 52
+  }
+}
+

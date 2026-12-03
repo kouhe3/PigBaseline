@@ -1,0 +1,42 @@
+{
+  "Balloon": {
+    "drag": [2.0],
+    "angularDrag": [0.5],
+    "constraints": [48]
+  },
+  "BasePart": {
+    "drag": [0.2],
+    "angularDrag": [0.05],
+    "constraints": [56]
+  },
+  "FanPropeller": {
+    "drag": [],
+    "angularDrag": [1.0, 1000.0],
+    "constraints": []
+  },
+  "KingPig": {
+    "drag": [0.5],
+    "angularDrag": [1.0],
+    "constraints": []
+  },
+  "Pig": {
+    "drag": [0.2],
+    "angularDrag": [0.05, 0.2],
+    "constraints": [56]
+  },
+  "Sandbag": {
+    "drag": [1.0],
+    "angularDrag": [10.0],
+    "constraints": [56]
+  },
+  "Tail": {
+    "drag": [1.0],
+    "angularDrag": [0.2],
+    "constraints": [56]
+  },
+  "Wings": {
+    "drag": [1.0],
+    "angularDrag": [0.2],
+    "constraints": [56]
+  }
+}
