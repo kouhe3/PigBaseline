@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `oracle/bp-1.0-pc` (sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/assets/manifest.py --check` + `python tools/il/body_defaults.py --check` | round=4 | status=done | date=2026-12-03
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` | round=5 | status=done | date=2026-12-03
 
 ## 范围
 
@@ -45,7 +45,14 @@ gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `oracle/bp-1.0-pc
 
 ## Round 4
 
-- [x] 1.0 oracle 从站内 RePack RAR 恢复到 `oracle/bp-1.0-pc`（gitignored）
+- [x] 1.0 oracle 从站内 RePack RAR 恢复到 `oracle/bp-1.0.0-pc`（gitignored）
 - [x] 244 文件与旧 manifest 逐项一致
 - [x] 三个仪器的默认路径切到新 oracle
+
+## Round 5
+
+- [x] 统一 oracle 布局：`oracle/bp-1.0.0-pc`、`oracle/bp-1.3.0-pc`、`oracle/bp-1.5.1-pc`
+- [x] 新增 `tools/oracle/`：registry、fetch、verify
+- [x] 清单迁到 `docs/oracles/<id>.json`
+- [x] 探针支持 `--oracle <id>`
 

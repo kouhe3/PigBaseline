@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_DLL = str(REPO / "oracle" / "bp-1.0-pc" / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll")
+DEFAULT_DLL = str(REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll")
 FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-body-defaults.json"
 CACHE = REPO / "probe" / "out" / "il"
 ILSPY = os.environ.get("ILSPY", "ilspycmd")
@@ -113,6 +113,7 @@ def compare(actual, expected):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--assembly", default=os.environ.get("BP_ASSEMBLY", DEFAULT_DLL))
+    parser.add_argument("--oracle", help="oracle id under oracle/ (e.g. bp-1.3.0-pc)")
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
@@ -121,7 +122,12 @@ def main():
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    src = ensure_sources(args.assembly, force=args.force)
+    assembly = (
+        str(REPO / "oracle" / args.oracle / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll")
+        if args.oracle
+        else args.assembly
+    )
+    src = ensure_sources(assembly, force=args.force)
     actual = parse(src)
 
     if args.json:

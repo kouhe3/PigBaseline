@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_MAIN = str(REPO / "oracle" / "bp-1.0-pc" / "BadPiggies_Data" / "mainData")
+DEFAULT_MAIN = str(REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "mainData")
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "bp-1.0-globals.json"
 
 
@@ -105,6 +105,7 @@ def print_diffs(diffs):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--main-data", default=os.environ.get("BP_MAIN_DATA", DEFAULT_MAIN))
+    parser.add_argument("--oracle", help="oracle id under oracle/ (e.g. bp-1.3.0-pc)")
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
@@ -112,7 +113,12 @@ def main():
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    actual = dump(args.main_data)
+    main_data = (
+        str(REPO / "oracle" / args.oracle / "BadPiggies_Data" / "mainData")
+        if args.oracle
+        else args.main_data
+    )
+    actual = dump(main_data)
 
     if args.json:
         print(json.dumps(actual, indent=2, ensure_ascii=False))
