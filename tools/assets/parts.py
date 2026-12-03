@@ -36,6 +36,13 @@ FIELDS = [
     "m_static",
 ]
 COLLIDER_TYPES = {"BoxCollider", "SphereCollider", "CapsuleCollider", "MeshCollider"}
+CLASS_FIELDS = {
+    "FanPropeller": ["m_force", "m_defaultSpeed", "m_forceDirection", "m_isRotor"],
+    "MotorWheel": ["m_force"],
+    "Rocket": ["m_boostForce", "m_ignitionTime", "m_boostDuration", "m_boostEndDuration", "m_maximumSpeed", "m_direction"],
+    "Bellows": ["m_boostForce", "m_direction"],
+    "TNT": ["m_explosionImpulse", "m_explosionRadius", "m_triggerSpeed"],
+}
 
 
 def read_scripts(env):
@@ -151,6 +158,7 @@ def collect(env, tg):
                     if "m_partType" in data:
                         part["class"] = cls
                         part["fields"] = {field: data.get(field) for field in FIELDS}
+                        part["class_fields"] = {field: data.get(field) for field in CLASS_FIELDS.get(cls, [])}
                 elif comp.type.name in COLLIDER_TYPES:
                     entry = collider(comp)
                     entry["gameobject"] = current.read_typetree().get("m_Name", "")
