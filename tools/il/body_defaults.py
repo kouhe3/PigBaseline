@@ -76,7 +76,9 @@ def ensure_sources(dll, force=False):
     )
     if result.returncode != 0:
         raise SystemExit(f"ilspycmd failed rc={result.returncode}\n{result.stderr[-2000:]}")
-    stamp_path.write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
+    stamp_path.write_text(
+        json.dumps(stamp, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     return CACHE
 
 
@@ -131,6 +133,7 @@ def main():
         tmp.write_text(
             json.dumps(actual, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
             encoding="utf-8",
+            newline="\n",
         )
         tmp.replace(args.fixture)
         print(f"WROTE {args.fixture}")

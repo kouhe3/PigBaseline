@@ -2,4 +2,8 @@ probe/
 __pycache__/
 *.pyc
 .venv/
+*.tmp
+.DS_Store
+Thumbs.db
+
 

@@ -119,7 +119,11 @@ def main():
     if args.write_fixture:
         args.fixture.parent.mkdir(parents=True, exist_ok=True)
         tmp = args.fixture.with_suffix(args.fixture.suffix + ".tmp")
-        tmp.write_text(json.dumps(actual, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.write_text(
+            json.dumps(actual, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
         tmp.replace(args.fixture)
         print(f"WROTE {args.fixture}")
 

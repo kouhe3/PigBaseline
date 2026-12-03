@@ -66,7 +66,11 @@ def main():
     if args.write:
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
         tmp = args.manifest.with_suffix(args.manifest.suffix + ".tmp")
-        tmp.write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        tmp.write_text(
+            json.dumps(actual, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
         tmp.replace(args.manifest)
         print(f"WROTE {len(actual)} files -> {args.manifest}")
 
