@@ -28,6 +28,9 @@
 | F19 | 33 个 Part prefab 的脚本类分布：Balloon 3、Bellows 1、CartWheel 3、Engine 3、FanPropeller 3、Frame 2、KingPig 1、MotorWheel 1、Pig 1、PoweredUmbrella 1、Rocket 4、Sandbag 3、Spring 1、TNT 1、Tail 2、Umbrella 1、Wings 2；碰撞体 24 个（Box 21 / Sphere 2 / Capsule 1） | L3 | `tools/fixtures/bp-1.0-parts.json` | 已证（机制） | 碰撞体域 |
 | F20 | 1.0 的 4 个 PhysicMaterial：`Contraption_PhysMat` dyn .7 / static .5 / bounce 0 / combine (0,0)；`Contraption_WheelFriction_PhysMat` .025 / 0 / 0 / (2,2)；`Contraption_WoodenWheelFriction_PhysMat` .05 / 0 / 0 / (2,2)；`Pig_PhysMat` .3 / .1 / .5 / (0,3) | L3 | `tools/assets/parts.py --json` | 已证（机制） | 材质域 |
 | F21 | Part 字段可解析：Engine `m_enginePower 150 / m_mass 1`；Fan `m_powerConsumption 30 / m_mass 0.5`；MotorWheel `100 / 1`；TNT mass 1；Frame mass 1；Pig mass 1；Sandbag mass 1.1；Spring mass 0.3；关节枚举逐件可取 | L3 | `tools/fixtures/bp-1.0-parts.json` | 已证（机制） | 施力件/关节 |
-| F22 | GameData（path_id 2507）在 `m_buttonStyle`（GUIStyle）处解析失败：`EOFError read_str out of bounds`；`m_jointConnectionStrength*` 等 GameData 浮点尚未取出 | L3 | `GameData` + `TypeTreeGenerator` 生成的树 | 已证（现象） | GameData 阻塞 |
-| F23 | 预测：GameData 的四个关节强度浮点可在修复 GUIStyle 树或用 AssetRipper 导出后取得 | L1 | 待做 curated GameData 树 / AssetRipper 导出 | 待证 | 关节断裂阈值 |
+| F22 | 用 `TypeTreeGenerator` 生成的树读 GameData（path_id 2507）在 `m_buttonStyle` 处失败：`EOFError read_str out of bounds` | L3 | `GameData` + 生成的树 | 已证（现象） | GameData 阻塞 |
+| F23 | 1.0 GameData 的关节强度：Weak `2.369999885559082`、Normal `2.369999885559082`、High `10.0`、Extreme `15.0`；没有 HighlyExtreme；`m_ghostFeatureEnabled = false` | L3 | `uv run --no-project --with UnityPy python tools/assets/gamedata.py --check` | 已证（机制） | 关节断裂阈值 |
+| F24 | 1.0 的 `GUIStyle` 序列化布局与现代生成树不同：没有 `m_RichText`，额外有 `m_ClipOffset`，字段顺序也不同；必须用 1.0 自己的布局解析 | L3 | `probe/out/il100` 的 `UnityEngine.GUIStyle` 字段 + raw 偏移 | 已证（机制） | GameData 解析 |
+| F25 | `tools/assets/gamedata.py` 按 1.0 布局解析 raw：结束偏移 `0x1d8`，12 个引用与 GameData 的 particles/font 等一致 | L3 | `tools/assets/gamedata.py --check` | 已证（机制） | 仪器 |
+| F26 | 1.0 的关节断力 = 两端各自的 `GetJointConnectionStrength` 之和（`breakForce = a + b`，随后写入 FixedJoint.breakForce） | L3 | `probe/out/il100/Contraption.cs:1097-1100` | 已证（机制） | 关节判据 |
 

@@ -1,0 +1,217 @@
+{
+  "_end_offset": 472,
+  "joints": {
+    "m_jointConnectionStrengthExtreme": 15.0,
+    "m_jointConnectionStrengthHigh": 10.0,
+    "m_jointConnectionStrengthNormal": 2.369999885559082,
+    "m_jointConnectionStrengthWeak": 2.369999885559082
+  },
+  "m_Enabled": 1,
+  "m_GameObject": {
+    "file_id": 0,
+    "path_id": 0
+  },
+  "m_Name": "GameData",
+  "m_Script": {
+    "file_id": 0,
+    "path_id": 289
+  },
+  "m_buttonStyle": {
+    "m_Alignment": 0,
+    "m_Border": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "m_ClipOffset": {
+      "x": 0.0,
+      "y": 0.0
+    },
+    "m_ContentOffset": {
+      "x": 0.0,
+      "y": 0.0
+    },
+    "m_FixedHeight": 0.0,
+    "m_FixedWidth": 0.0,
+    "m_Font": {
+      "file_id": 0,
+      "path_id": 0
+    },
+    "m_FontSize": 0,
+    "m_FontStyle": 0,
+    "m_ImagePosition": 0,
+    "m_Margin": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "m_Name": "",
+    "m_Overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "m_Padding": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "m_StretchHeight": false,
+    "m_StretchWidth": true,
+    "m_TextClipping": 1,
+    "m_WordWrap": false,
+    "states": [
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      },
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      },
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      },
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      },
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      },
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      },
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      },
+      {
+        "m_Background": {
+          "file_id": 0,
+          "path_id": 0
+        },
+        "m_TextColor": {
+          "a": 1.0,
+          "b": 0.0,
+          "g": 0.0,
+          "r": 0.0
+        }
+      }
+    ]
+  },
+  "m_ghostFeatureEnabled": false,
+  "refs": {
+    "m_audioAmbience": {
+      "file_id": 0,
+      "path_id": 0
+    },
+    "m_ballonParticles": {
+      "file_id": 0,
+      "path_id": 641
+    },
+    "m_blueprintPrefab": {
+      "file_id": 0,
+      "path_id": 0
+    },
+    "m_constructionParticles": {
+      "file_id": 0,
+      "path_id": 642
+    },
+    "m_constructionUIPrefab": {
+      "file_id": 0,
+      "path_id": 1181
+    },
+    "m_contraptionPrefab": {
+      "file_id": 0,
+      "path_id": 1278
+    },
+    "m_dustParticles": {
+      "file_id": 0,
+      "path_id": 643
+    },
+    "m_font": {
+      "file_id": 0,
+      "path_id": 448
+    },
+    "m_hudPrefab": {
+      "file_id": 0,
+      "path_id": 1186
+    },
+    "m_krakSprite": {
+      "file_id": 0,
+      "path_id": 601
+    },
+    "m_particles": {
+      "file_id": 0,
+      "path_id": 648
+    },
+    "m_snapSprite": {
+      "file_id": 0,
+      "path_id": 602
+    }
+  }
+}
