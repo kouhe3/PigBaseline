@@ -1,0 +1,74 @@
+{
+  "cases": {
+    "bellows_compression_t0_25": 0.65,
+    "bellows_factor_t0_25": 0.75,
+    "bellows_force_t0_25": 22.5,
+    "fan_factor": 2.0261569770236174,
+    "fan_limit_speed": 2.8818480274162748,
+    "fan_max_force": 14.183098839165321,
+    "fan_max_speed": 6.078470931070852,
+    "motor_force_half": 44.81964301095844,
+    "motor_max_force": 63.38454700681792,
+    "motor_max_speed": 19.015364102045375,
+    "power_fan_150_30": 2.5638785711060823,
+    "power_motor_150_100": 1.2676909401363583,
+    "rocket_factor_t0": 0.0,
+    "rocket_factor_t2": 1.0,
+    "rocket_factor_t4_5": 0.5,
+    "tnt_impulse_d2": 8.838834764831843,
+    "tnt_impulse_d2_mass0_2": 4.419417382415921
+  },
+  "constants": {
+    "Part_Bellows_01_SET": {
+      "class": "Bellows",
+      "m_boostForce": 30.0
+    },
+    "Part_CokeBottle_01_SET": {
+      "class": "Rocket",
+      "m_boostDuration": 1.0,
+      "m_boostEndDuration": 0.5,
+      "m_boostForce": 35.0,
+      "m_ignitionTime": 1.0,
+      "m_maximumSpeed": 10.0
+    },
+    "Part_Fan_01_SET": {
+      "class": "FanPropeller",
+      "m_defaultSpeed": 3.0,
+      "m_force": 7.0,
+      "m_forceDirection": 2,
+      "m_isRotor": 0
+    },
+    "Part_MotorWheel_01_SET": {
+      "class": "MotorWheel",
+      "m_force": 50.0
+    },
+    "Part_PlanePropeller_01_SET": {
+      "class": "FanPropeller",
+      "m_defaultSpeed": 16.0,
+      "m_force": 37.0,
+      "m_forceDirection": 0,
+      "m_isRotor": 0
+    },
+    "Part_Rocket_01_SET": {
+      "class": "Rocket",
+      "m_boostDuration": 3.0,
+      "m_boostEndDuration": 1.0,
+      "m_boostForce": 50.0,
+      "m_ignitionTime": 1.0,
+      "m_maximumSpeed": 18.0
+    },
+    "Part_Rotor_01_SET": {
+      "class": "FanPropeller",
+      "m_defaultSpeed": 7.0,
+      "m_force": 120.0,
+      "m_forceDirection": 1,
+      "m_isRotor": 1
+    },
+    "Part_TNT_01_SET": {
+      "class": "TNT",
+      "m_explosionImpulse": 25.0,
+      "m_explosionRadius": 8.0,
+      "m_triggerSpeed": 4.0
+    }
+  }
+}

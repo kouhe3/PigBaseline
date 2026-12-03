@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` + `uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check` + `uv run --no-project --with UnityPy python tools/assets/gamedata.py --check` | round=8 | status=done | date=2026-12-03
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` + `uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check` + `uv run --no-project --with UnityPy python tools/assets/gamedata.py --check` + `python tools/il/forces.py --check` | round=9 | status=done | date=2026-12-03
 
 ## 范围
 
@@ -74,4 +74,10 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] 用 1.0 的真实 `GUIStyle` 布局写 curated GameData parser
 - [x] 取出关节强度 2.37 / 2.37 / 10 / 15
 - [x] 固化 `tools/assets/gamedata.py` + fixture
+
+## Round 9
+
+- [x] 提取 Engine/Fan/MotorWheel/Rocket/Bellows/TNT 的 IL 公式与常量
+- [x] `tools/il/forces.py`：6 个源码断言 + 8 组常量 + 17 个数值用例
+- [x] `docs/coverage-domain.md` 的施力件升为 measured（公式 + 常量）
 

@@ -10,6 +10,6 @@
 | 刚体默认值 | drag/angularDrag/constraints/插值/质量 | 阻尼衰减曲线、2.5D 冻结 | measured | F03 |
 | 碰撞体 / 材质 | 33 个 Part prefab 的 24 个 collider、4 个 PhysicMaterial | 接触法线、摩擦/弹性范围 | measured（prefab）；运行时补加的碰撞体 unmeasured | F18/F19/F20 |
 | 关节 | prefab 枚举 + GameData 强度 2.37/2.37/10/15；breakForce = 两端之和 | 断裂阈值、弹簧 sag、焊点柔性 | measured（prefab + GameData） | F21/F23/F26 |
-| 施力件 | Engine 150 / Fan 30 / MotorWheel 100 / 各件 mass | 终端速度、推力方向、冲量上限、延迟曲线 | partial（prefab 常量）；IL 公式待提取 | F21 |
+| 施力件 | Engine 150 / Fan 30 / MotorWheel 100；Fan 7/3、Plane 37/16、Rotor 120/7；MotorWheel 50；Rocket 35/50；Bellows 30；TNT 25/8/4 | 终端速度、推力方向、冲量上限、延迟曲线 | measured（公式 + prefab 常量；未实机验证） | F21/F27-F33 |
 | 生命周期 | 建造期无刚体、Start 装配、RESET、出界清理 | body 集合/质量在状态迁移前后守恒 | unmeasured；回流：Core 状态机提取 | — |
 

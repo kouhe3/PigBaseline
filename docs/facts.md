@@ -33,4 +33,11 @@
 | F24 | 1.0 的 `GUIStyle` 序列化布局与现代生成树不同：没有 `m_RichText`，额外有 `m_ClipOffset`，字段顺序也不同；必须用 1.0 自己的布局解析 | L3 | `probe/out/il100` 的 `UnityEngine.GUIStyle` 字段 + raw 偏移 | 已证（机制） | GameData 解析 |
 | F25 | `tools/assets/gamedata.py` 按 1.0 布局解析 raw：结束偏移 `0x1d8`，12 个引用与 GameData 的 particles/font 等一致 | L3 | `tools/assets/gamedata.py --check` | 已证（机制） | 仪器 |
 | F26 | 1.0 的关节断力 = 两端各自的 `GetJointConnectionStrength` 之和（`breakForce = a + b`，随后写入 FixedJoint.breakForce） | L3 | `probe/out/il100/Contraption.cs:1097-1100` | 已证（机制） | 关节判据 |
+| F27 | 1.0 的引擎功率因子：`ratio = enginePower / (Σ consumption − 0.9×离地动力轮消耗)`；`ratio > 1` 时 `min(ratio,10)^0.585`，否则 `ratio^0.75` | L3 | `probe/out/il100/Contraption.cs:278-306`；`tools/il/forces.py --check` | 已证（机制） | 动力系统 L0 |
+| F28 | 1.0 的 Fan/Propeller：`pf>1` 时先 `pf^0.75`；`maxSpeed = pf×m_defaultSpeed`，`maxForce = m_force×pf`，`maxRotation = 1000×pf (+700)`；超过 maxSpeed 后力按 `F/(1+v−vmax)` 衰减 | L3 | `probe/out/il100/FanPropeller.cs:93-100,160-198`；`forces.py --check` | 已证（机制） | 风扇/旋翼 |
+| F29 | 1.0 的 MotorWheel：`maxForce = m_force×pf`，`maxSpeed = 15×pf`；推力斜坡 `t^0.4`；接地时 `F = thrust×maxForce×sqrt(1−v/vmax)`，方向为 `Cross(normal, +z)` | L3 | `probe/out/il100/MotorWheel.cs:84-86,157-180`；`forces.py --check` | 已证（机制） | 动力轮 |
+| F30 | 1.0 的 Rocket：`t=Time.time−start`；`t<ignition` 不出力；boost 期间因子 1；结束段线性衰减 `1−(t−ignition−duration)/end`；`F = factor×m_boostForce`，再按速度限幅 | L3 | `probe/out/il100/Rocket.cs:159-221,224-236`；`forces.py --check` | 已证（机制） | 火箭 |
+| F31 | 1.0 的 Bellows：前 0.5 s `u=1−t/0.5`，`factor=1−u²`，`F=factor×m_boostForce`；周期 1.1 s；压缩比例 `Lerp(1,0.3)` | L3 | `probe/out/il100/Bellows.cs:57-77,95-113`；`forces.py --check` | 已证（机制） | 风箱 |
+| F32 | 1.0 的 TNT：相对速度 > `m_triggerSpeed` 触发；半径 `m_explosionRadius`；每目标 `forceFactor=1/子碰撞体数`，`impulse=forceFactor×m_explosionImpulse/max(d,1)^1.5`；质量 <0.4 时再乘 `mass/0.4` | L3 | `probe/out/il100/TNT.cs:50-116`；`forces.py --check` | 已证（机制） | TNT |
+| F33 | 施力公式仪器锁定：6 个源码文件的关键表达式 + 8 组 prefab 常量 + 17 个数值用例；数值仅为公式回归，不是原版运行时观测 | L3 | `python tools/il/forces.py --check` / `--selftest` | 已证（机制） | 施力件 L0 |
 

@@ -63,6 +63,7 @@
   "parts": [
     {
       "class": "Balloon",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 0,
@@ -87,6 +88,7 @@
     },
     {
       "class": "Balloon",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 0,
@@ -111,6 +113,7 @@
     },
     {
       "class": "Balloon",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 0,
@@ -135,6 +138,14 @@
     },
     {
       "class": "Bellows",
+      "class_fields": {
+        "m_boostForce": 30.0,
+        "m_direction": {
+          "x": 1.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
       "colliders": [
         {
           "center": {
@@ -183,6 +194,7 @@
     },
     {
       "class": "CartWheel",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 1,
@@ -207,6 +219,18 @@
     },
     {
       "class": "Rocket",
+      "class_fields": {
+        "m_boostDuration": 1.0,
+        "m_boostEndDuration": 0.5,
+        "m_boostForce": 35.0,
+        "m_direction": {
+          "x": 1.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "m_ignitionTime": 1.0,
+        "m_maximumSpeed": 10.0
+      },
       "colliders": [
         {
           "center": {
@@ -255,6 +279,7 @@
     },
     {
       "class": "Engine",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -303,6 +328,7 @@
     },
     {
       "class": "Engine",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -351,6 +377,7 @@
     },
     {
       "class": "Engine",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -399,6 +426,12 @@
     },
     {
       "class": "FanPropeller",
+      "class_fields": {
+        "m_defaultSpeed": 3.0,
+        "m_force": 7.0,
+        "m_forceDirection": 2,
+        "m_isRotor": 0
+      },
       "colliders": [
         {
           "center": {
@@ -447,6 +480,7 @@
     },
     {
       "class": "KingPig",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -486,6 +520,7 @@
     },
     {
       "class": "Frame",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -534,6 +569,7 @@
     },
     {
       "class": "Tail",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -582,6 +618,7 @@
     },
     {
       "class": "Wings",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -630,6 +667,9 @@
     },
     {
       "class": "MotorWheel",
+      "class_fields": {
+        "m_force": 50.0
+      },
       "colliders": [
         {
           "center": {
@@ -674,6 +714,7 @@
     },
     {
       "class": "CartWheel",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 1,
@@ -698,6 +739,7 @@
     },
     {
       "class": "Pig",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -742,6 +784,12 @@
     },
     {
       "class": "FanPropeller",
+      "class_fields": {
+        "m_defaultSpeed": 16.0,
+        "m_force": 37.0,
+        "m_forceDirection": 0,
+        "m_isRotor": 0
+      },
       "colliders": [
         {
           "center": {
@@ -790,6 +838,7 @@
     },
     {
       "class": "PoweredUmbrella",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -831,6 +880,18 @@
     },
     {
       "class": "Rocket",
+      "class_fields": {
+        "m_boostDuration": 3.0,
+        "m_boostEndDuration": 1.0,
+        "m_boostForce": 50.0,
+        "m_direction": {
+          "x": 1.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "m_ignitionTime": 1.0,
+        "m_maximumSpeed": 18.0
+      },
       "colliders": [
         {
           "center": {
@@ -879,6 +940,18 @@
     },
     {
       "class": "Rocket",
+      "class_fields": {
+        "m_boostDuration": 3.0,
+        "m_boostEndDuration": 1.0,
+        "m_boostForce": 50.0,
+        "m_direction": {
+          "x": 1.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "m_ignitionTime": 1.0,
+        "m_maximumSpeed": 18.0
+      },
       "colliders": [
         {
           "center": {
@@ -927,6 +1000,12 @@
     },
     {
       "class": "FanPropeller",
+      "class_fields": {
+        "m_defaultSpeed": 7.0,
+        "m_force": 120.0,
+        "m_forceDirection": 1,
+        "m_isRotor": 1
+      },
       "colliders": [
         {
           "center": {
@@ -975,6 +1054,7 @@
     },
     {
       "class": "Sandbag",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 1,
@@ -999,6 +1079,7 @@
     },
     {
       "class": "Sandbag",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 1,
@@ -1023,6 +1104,7 @@
     },
     {
       "class": "Sandbag",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 1,
@@ -1047,6 +1129,7 @@
     },
     {
       "class": "CartWheel",
+      "class_fields": {},
       "colliders": [],
       "fields": {
         "audioMaterial": 1,
@@ -1071,6 +1154,18 @@
     },
     {
       "class": "Rocket",
+      "class_fields": {
+        "m_boostDuration": 1.0,
+        "m_boostEndDuration": 0.5,
+        "m_boostForce": 35.0,
+        "m_direction": {
+          "x": 1.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "m_ignitionTime": 1.0,
+        "m_maximumSpeed": 10.0
+      },
       "colliders": [
         {
           "center": {
@@ -1119,6 +1214,7 @@
     },
     {
       "class": "Spring",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -1167,6 +1263,11 @@
     },
     {
       "class": "TNT",
+      "class_fields": {
+        "m_explosionImpulse": 25.0,
+        "m_explosionRadius": 8.0,
+        "m_triggerSpeed": 4.0
+      },
       "colliders": [
         {
           "center": {
@@ -1215,6 +1316,7 @@
     },
     {
       "class": "Umbrella",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -1256,6 +1358,7 @@
     },
     {
       "class": "Frame",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -1304,6 +1407,7 @@
     },
     {
       "class": "Tail",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
@@ -1352,6 +1456,7 @@
     },
     {
       "class": "Wings",
+      "class_fields": {},
       "colliders": [
         {
           "center": {
