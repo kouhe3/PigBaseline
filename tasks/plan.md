@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` | round=5 | status=done | date=2026-12-03
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` + `uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check` | round=7 | status=done | date=2026-12-03
 
 ## 范围
 
@@ -55,4 +55,17 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] 新增 `tools/oracle/`：registry、fetch、verify
 - [x] 清单迁到 `docs/oracles/<id>.json`
 - [x] 探针支持 `--oracle <id>`
+
+## Round 6
+
+- [x] `resources.assets` / `sharedassets0.assets` 可读性探针
+- [x] MonoScript 映射与 `TypeTreeGenerator` 生成脚本树
+- [x] GameData 阻塞点定位：`m_buttonStyle`（GUIStyle）
+
+## Round 7
+
+- [x] `tools/assets/parts.py`：33 个 Part prefab、24 个碰撞体、4 个 PhysicMaterial
+- [x] fixture `tools/fixtures/bp-1.0-parts.json` + `--check` / `--selftest`
+- [ ] GameData 的四个关节强度浮点（F23）
+- [ ] IL 施力公式（Engine/Fan/MotorWheel/Rocket/Bellows/TNT）
 

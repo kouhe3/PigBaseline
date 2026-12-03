@@ -24,4 +24,10 @@
 | F15 | 1.3.0 安装器是 Advanced Installer；`BP_1.3.0.exe /extract` 无需安装即可释放完整文件到工作目录下的随机子目录（本次 `9D1A059`） | L3 | `Start-Process -ArgumentList /extract`；解出树含 `BadPiggies_Data/mainData` | 已证（机制） | 版本获取 |
 | F16 | 1.0 oracle 从站内 RePack RAR 恢复到 `oracle/bp-1.0.0-pc`；244 个文件与旧 manifest 逐项一致 | L3 | `7z x` NSIS `Setup.exe` → `oracle/bp-1.0.0-pc`；`python tools/oracle/verify.py --all` | 已证（机制） | oracle 搬迁无漂移 |
 | F17 | 所有绿色版 oracle 统一放在 gitignored 的 `oracle/<id>/`；registry 记录 URL/archive sha256/获取方式，`docs/oracles/<id>.json` 记录逐文件哈希，`verify.py --all` 是门禁 | L3 | `tools/oracle/registry.json`、`docs/oracles/`、`python tools/oracle/verify.py --all` | 已证（机制） | oracle 工作流 |
+| F18 | 1.0 的 Part prefab 在 `sharedassets0.assets`：33 个 `Part_*`、254 个 MonoScript；`TypeTreeGenerator` 可从 Managed DLL 生成脚本树并解析 Part 字段 | L3 | `uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check` | 已证（机制） | 资产提取 |
+| F19 | 33 个 Part prefab 的脚本类分布：Balloon 3、Bellows 1、CartWheel 3、Engine 3、FanPropeller 3、Frame 2、KingPig 1、MotorWheel 1、Pig 1、PoweredUmbrella 1、Rocket 4、Sandbag 3、Spring 1、TNT 1、Tail 2、Umbrella 1、Wings 2；碰撞体 24 个（Box 21 / Sphere 2 / Capsule 1） | L3 | `tools/fixtures/bp-1.0-parts.json` | 已证（机制） | 碰撞体域 |
+| F20 | 1.0 的 4 个 PhysicMaterial：`Contraption_PhysMat` dyn .7 / static .5 / bounce 0 / combine (0,0)；`Contraption_WheelFriction_PhysMat` .025 / 0 / 0 / (2,2)；`Contraption_WoodenWheelFriction_PhysMat` .05 / 0 / 0 / (2,2)；`Pig_PhysMat` .3 / .1 / .5 / (0,3) | L3 | `tools/assets/parts.py --json` | 已证（机制） | 材质域 |
+| F21 | Part 字段可解析：Engine `m_enginePower 150 / m_mass 1`；Fan `m_powerConsumption 30 / m_mass 0.5`；MotorWheel `100 / 1`；TNT mass 1；Frame mass 1；Pig mass 1；Sandbag mass 1.1；Spring mass 0.3；关节枚举逐件可取 | L3 | `tools/fixtures/bp-1.0-parts.json` | 已证（机制） | 施力件/关节 |
+| F22 | GameData（path_id 2507）在 `m_buttonStyle`（GUIStyle）处解析失败：`EOFError read_str out of bounds`；`m_jointConnectionStrength*` 等 GameData 浮点尚未取出 | L3 | `GameData` + `TypeTreeGenerator` 生成的树 | 已证（现象） | GameData 阻塞 |
+| F23 | 预测：GameData 的四个关节强度浮点可在修复 GUIStyle 树或用 AssetRipper 导出后取得 | L1 | 待做 curated GameData 树 / AssetRipper 导出 | 待证 | 关节断裂阈值 |
 

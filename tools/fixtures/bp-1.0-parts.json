@@ -1,0 +1,1402 @@
+{
+  "counts": {
+    "classes": {
+      "Balloon": 3,
+      "Bellows": 1,
+      "CartWheel": 3,
+      "Engine": 3,
+      "FanPropeller": 3,
+      "Frame": 2,
+      "KingPig": 1,
+      "MotorWheel": 1,
+      "Pig": 1,
+      "PoweredUmbrella": 1,
+      "Rocket": 4,
+      "Sandbag": 3,
+      "Spring": 1,
+      "TNT": 1,
+      "Tail": 2,
+      "Umbrella": 1,
+      "Wings": 2
+    },
+    "colliders": {
+      "BoxCollider": 21,
+      "CapsuleCollider": 1,
+      "SphereCollider": 2
+    },
+    "parts": 33
+  },
+  "materials": {
+    "449": {
+      "bounceCombine": 0,
+      "bounciness": 0.0,
+      "dynamicFriction": 0.699999988079071,
+      "frictionCombine": 0,
+      "name": "Contraption_PhysMat",
+      "staticFriction": 0.5
+    },
+    "450": {
+      "bounceCombine": 2,
+      "bounciness": 0.0,
+      "dynamicFriction": 0.02500000037252903,
+      "frictionCombine": 2,
+      "name": "Contraption_WheelFriction_PhysMat",
+      "staticFriction": 0.0
+    },
+    "451": {
+      "bounceCombine": 2,
+      "bounciness": 0.0,
+      "dynamicFriction": 0.05000000074505806,
+      "frictionCombine": 2,
+      "name": "Contraption_WoodenWheelFriction_PhysMat 1",
+      "staticFriction": 0.0
+    },
+    "452": {
+      "bounceCombine": 3,
+      "bounciness": 0.5,
+      "dynamicFriction": 0.30000001192092896,
+      "frictionCombine": 0,
+      "name": "Pig_PhysMat",
+      "staticFriction": 0.10000000149011612
+    }
+  },
+  "parts": [
+    {
+      "class": "Balloon",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 0,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 1.0,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 0,
+        "m_mass": 0.0,
+        "m_partType": 1,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Balloon_01_SET",
+      "path_id": 650
+    },
+    {
+      "class": "Balloon",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 0,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 1.0,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 0,
+        "m_mass": 0.0,
+        "m_partType": 2,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Balloons2_01_SET",
+      "path_id": 651
+    },
+    {
+      "class": "Balloon",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 0,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 1.0,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 0,
+        "m_mass": 0.0,
+        "m_partType": 3,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Balloons3_01_SET",
+      "path_id": 652
+    },
+    {
+      "class": "Bellows",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_Bellows_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2220,
+          "size": {
+            "x": 0.800000011920929,
+            "y": 0.699999988079071,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 1,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 6,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Bellows_01_SET",
+      "path_id": 653
+    },
+    {
+      "class": "CartWheel",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 2,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.75,
+        "m_partType": 7,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_CartWheel_01_SET",
+      "path_id": 654
+    },
+    {
+      "class": "Rocket",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.029999999329447746,
+            "y": -0.014999999664723873,
+            "z": 0.0
+          },
+          "gameobject": "Part_CokeBottle_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2275,
+          "size": {
+            "x": 0.75,
+            "y": 0.4000000059604645,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 31,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_CokeBottle_01_SET",
+      "path_id": 784
+    },
+    {
+      "class": "Engine",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_EngineBig_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2223,
+          "size": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": -0.009999999776482582,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 250.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 0,
+        "m_mass": 1.5,
+        "m_partType": 26,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_EngineBig_01_SET",
+      "path_id": 704
+    },
+    {
+      "class": "Engine",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_EngineSmall_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2224,
+          "size": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": -0.009999999776482582,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 50.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 0,
+        "m_mass": 0.25,
+        "m_partType": 25,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_EngineSmall_01_SET",
+      "path_id": 705
+    },
+    {
+      "class": "Engine",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_Engine_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2225,
+          "size": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": -0.009999999776482582,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 150.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 0,
+        "m_mass": 1.0,
+        "m_partType": 16,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Engine_01_SET",
+      "path_id": 658
+    },
+    {
+      "class": "FanPropeller",
+      "colliders": [
+        {
+          "center": {
+            "x": -0.1599999964237213,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_Fan_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2226,
+          "size": {
+            "x": 0.44999998807907104,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 3,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 4,
+        "m_powerConsumption": 30.0,
+        "m_static": 0
+      },
+      "name": "Part_Fan_01_SET",
+      "path_id": 659
+    },
+    {
+      "class": "KingPig",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.4000000059604645,
+            "z": 0.0
+          },
+          "direction": 0,
+          "gameobject": "Part_KingPig_01_SET",
+          "height": 2.0999999046325684,
+          "material": null,
+          "path_id": 2437,
+          "radius": 0.8999999761581421,
+          "type": "CapsuleCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.009999999776482582,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 1.0,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 0,
+        "m_jointConnectionType": 0,
+        "m_mass": 4.0,
+        "m_partType": 32,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_KingPig_01_SET",
+      "path_id": 660
+    },
+    {
+      "class": "Frame",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_MetalFrame_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2227,
+          "size": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 1,
+        "m_mass": 1.0,
+        "m_partType": 18,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_MetalFrame_01_SET",
+      "path_id": 661
+    },
+    {
+      "class": "Tail",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_MetalTail_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2228,
+          "size": {
+            "x": 1.0,
+            "y": 0.8500000238418579,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 2,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 1,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 2,
+        "m_mass": 1.25,
+        "m_partType": 21,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_MetalTail_01_SET",
+      "path_id": 662
+    },
+    {
+      "class": "Wings",
+      "colliders": [
+        {
+          "center": {
+            "x": -0.25999999046325684,
+            "y": -0.15000000596046448,
+            "z": 0.0
+          },
+          "gameobject": "Part_MetalWings_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2229,
+          "size": {
+            "x": 1.7999999523162842,
+            "y": 0.6122213006019592,
+            "z": 1.5
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 2,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.75,
+        "m_partType": 20,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_MetalWings_01_SET",
+      "path_id": 663
+    },
+    {
+      "class": "MotorWheel",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": -0.07500000298023224,
+            "z": 0.0
+          },
+          "gameobject": "Part_MotorWheel_01_SET",
+          "material": {
+            "bounceCombine": 2,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.02500000037252903,
+            "frictionCombine": 2,
+            "name": "Contraption_WheelFriction_PhysMat",
+            "staticFriction": 0.0
+          },
+          "path_id": 2433,
+          "radius": 0.44999998807907104,
+          "type": "SphereCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 2,
+        "m_jointConnectionStrength": 3,
+        "m_jointConnectionType": 2,
+        "m_mass": 1.0,
+        "m_partType": 23,
+        "m_powerConsumption": 100.0,
+        "m_static": 0
+      },
+      "name": "Part_MotorWheel_01_SET",
+      "path_id": 664
+    },
+    {
+      "class": "CartWheel",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 2,
+        "m_jointConnectionStrength": 3,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.75,
+        "m_partType": 27,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_NormalWheel_01_SET",
+      "path_id": 665
+    },
+    {
+      "class": "Pig",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": -0.03999999910593033,
+            "z": 0.0
+          },
+          "gameobject": "Part_Pig_01_SET",
+          "material": {
+            "bounceCombine": 3,
+            "bounciness": 0.5,
+            "dynamicFriction": 0.30000001192092896,
+            "frictionCombine": 0,
+            "name": "Pig_PhysMat",
+            "staticFriction": 0.10000000149011612
+          },
+          "path_id": 2435,
+          "radius": 0.41999998688697815,
+          "type": "SphereCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.009999999776482582,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 20.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 0,
+        "m_mass": 1.0,
+        "m_partType": 10,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Pig_01_SET",
+      "path_id": 666
+    },
+    {
+      "class": "FanPropeller",
+      "colliders": [
+        {
+          "center": {
+            "x": -0.3124263882637024,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_PlanePropeller_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2232,
+          "size": {
+            "x": 0.2800004482269287,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 3,
+        "m_jointConnectionStrength": 2,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 13,
+        "m_powerConsumption": 100.0,
+        "m_static": 0
+      },
+      "name": "Part_PlanePropeller_01_SET",
+      "path_id": 667
+    },
+    {
+      "class": "PoweredUmbrella",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": -0.15000000596046448,
+            "z": 0.0
+          },
+          "gameobject": "Part_PoweredUmbrella_01_SET",
+          "material": null,
+          "path_id": 2233,
+          "size": {
+            "x": 0.20000000298023224,
+            "y": 0.699999988079071,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 0,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 4,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.20000000298023224,
+        "m_partType": 35,
+        "m_powerConsumption": 100.0,
+        "m_static": 0
+      },
+      "name": "Part_PoweredUmbrella_01_SET",
+      "path_id": 668
+    },
+    {
+      "class": "Rocket",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": -0.029999999329447746,
+            "z": 0.0
+          },
+          "gameobject": "Part_RedRocket_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2276,
+          "size": {
+            "x": 0.699999988079071,
+            "y": 0.30000001192092896,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 33,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_RedRocket_01_SET",
+      "path_id": 790
+    },
+    {
+      "class": "Rocket",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": -0.029999999329447746,
+            "z": 0.0
+          },
+          "gameobject": "Part_Rocket_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2235,
+          "size": {
+            "x": 0.699999988079071,
+            "y": 0.30000001192092896,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 17,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Rocket_01_SET",
+      "path_id": 670
+    },
+    {
+      "class": "FanPropeller",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.30000001192092896,
+            "z": 0.0
+          },
+          "gameobject": "Part_Rotor_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2236,
+          "size": {
+            "x": 2.549999952316284,
+            "y": 0.20000000298023224,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 4,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 22,
+        "m_powerConsumption": 200.0,
+        "m_static": 0
+      },
+      "name": "Part_Rotor_01_SET",
+      "path_id": 671
+    },
+    {
+      "class": "Sandbag",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 0,
+        "m_jointConnectionType": 0,
+        "m_mass": 1.100000023841858,
+        "m_partType": 9,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Sandbag_01_SET",
+      "path_id": 672
+    },
+    {
+      "class": "Sandbag",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 0,
+        "m_jointConnectionType": 0,
+        "m_mass": 1.5,
+        "m_partType": 11,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Sandbags2_01_SET",
+      "path_id": 673
+    },
+    {
+      "class": "Sandbag",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 0,
+        "m_jointConnectionType": 0,
+        "m_mass": 1.5,
+        "m_partType": 12,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Sandbags3_01_SET",
+      "path_id": 674
+    },
+    {
+      "class": "CartWheel",
+      "colliders": [],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 2,
+        "m_jointConnectionStrength": 3,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.25,
+        "m_partType": 19,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_SmallWheel_01_SET",
+      "path_id": 675
+    },
+    {
+      "class": "Rocket",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.029999999329447746,
+            "y": -0.014999999664723873,
+            "z": 0.0
+          },
+          "gameobject": "Part_SodaBottle_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2278,
+          "size": {
+            "x": 0.75,
+            "y": 0.4000000059604645,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.5,
+        "m_partType": 34,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_SodaBottle_01_SET",
+      "path_id": 792
+    },
+    {
+      "class": "Spring",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.4000000059604645,
+            "z": 0.0
+          },
+          "gameobject": "Part_Spring_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2239,
+          "size": {
+            "x": 0.699999988079071,
+            "y": 0.20000000298023224,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 2,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 4,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 6,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 1,
+        "m_mass": 0.30000001192092896,
+        "m_partType": 28,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Spring_01_SET",
+      "path_id": 677
+    },
+    {
+      "class": "TNT",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_TNT_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2240,
+          "size": {
+            "x": 0.949999988079071,
+            "y": 0.949999988079071,
+            "z": 0.949999988079071
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 0,
+        "m_jointConnectionType": 2,
+        "m_mass": 1.0,
+        "m_partType": 24,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_TNT_01_SET",
+      "path_id": 678
+    },
+    {
+      "class": "Umbrella",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": -0.15000000596046448,
+            "z": 0.0
+          },
+          "gameobject": "Part_Umbrella_01_SET",
+          "material": null,
+          "path_id": 2241,
+          "size": {
+            "x": 0.20000000298023224,
+            "y": 0.699999988079071,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 0,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 1,
+        "m_breakVelocity": 0.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 4,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.20000000298023224,
+        "m_partType": 29,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_Umbrella_01_SET",
+      "path_id": 679
+    },
+    {
+      "class": "Frame",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "gameobject": "Part_WoodenFrame_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2242,
+          "size": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 0,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 1,
+        "m_mass": 0.5,
+        "m_partType": 5,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_WoodenFrame_01_SET",
+      "path_id": 680
+    },
+    {
+      "class": "Tail",
+      "colliders": [
+        {
+          "center": {
+            "x": 0.05999999865889549,
+            "y": 0.029999999329447746,
+            "z": 0.0
+          },
+          "gameobject": "Part_WoodenTail_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2243,
+          "size": {
+            "x": 0.8500000238418579,
+            "y": 0.75,
+            "z": 1.0
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 2,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 1,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.25,
+        "m_partType": 15,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_WoodenTail_01_SET",
+      "path_id": 681
+    },
+    {
+      "class": "Wings",
+      "colliders": [
+        {
+          "center": {
+            "x": -0.5,
+            "y": -0.15000000596046448,
+            "z": 0.0
+          },
+          "gameobject": "Part_WoodenWings_01_SET",
+          "material": {
+            "bounceCombine": 0,
+            "bounciness": 0.0,
+            "dynamicFriction": 0.699999988079071,
+            "frictionCombine": 0,
+            "name": "Contraption_PhysMat",
+            "staticFriction": 0.5
+          },
+          "path_id": 2244,
+          "size": {
+            "x": 1.899999976158142,
+            "y": 0.6122213006019592,
+            "z": 1.5
+          },
+          "type": "BoxCollider"
+        }
+      ],
+      "fields": {
+        "audioMaterial": 1,
+        "m_ZOffset": 0.0,
+        "m_autoAlign": 2,
+        "m_breakVelocity": 2.0,
+        "m_coordX": 0,
+        "m_coordY": 0,
+        "m_customJointConnectionDirection": 7,
+        "m_enginePower": 0.0,
+        "m_interactiveRadius": 0.5,
+        "m_jointConnectionDirection": 0,
+        "m_jointConnectionStrength": 1,
+        "m_jointConnectionType": 2,
+        "m_mass": 0.75,
+        "m_partType": 14,
+        "m_powerConsumption": 0.0,
+        "m_static": 0
+      },
+      "name": "Part_WoodenWings_01_SET",
+      "path_id": 682
+    }
+  ]
+}
