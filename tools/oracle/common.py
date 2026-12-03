@@ -80,7 +80,7 @@ def load_manifest(oid):
 
 
 def seven_zip():
-    return os.environ.get("SEVEN_ZIP", r"C:\Program Files\7-Zip-Zstandard\7z.exe")
+    return os.environ.get("SEVEN_ZIP", "7z")
 
 
 def run(cmd, cwd=None, timeout=None):

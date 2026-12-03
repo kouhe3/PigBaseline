@@ -17,7 +17,7 @@
 | F08 | 1.5.1 Windows：Unity `4.2.1f4`；固定步长 `0.02`、Maximum Allowed `0.05`、solver `6`、maxAngular `7`、gravity `−9.81`、bounce `2`、sleep `0.01` 与 1.0 相同 | L3 | `globals.py --oracle bp-1.5.1-pc --json` | 已证（机制） | 版本轴物理 delta |
 | F09 | 1.3.0 的 8 类刚体默认值与 1.0 相同；Windows 原版 DLL（616,448 字节）、Crack DLL（614,912 字节）、Android APK DLL 三份给出同一组值 | L3 | `body_defaults.py --oracle bp-1.3.0-pc --json`；Crack/Android DLL 各跑一次 | 已证（机制） | 版本轴物理 delta |
 | F10 | 1.5.1 的 BuildSettings 只有 27 个场景、0 个 `Scenes/Levels/`；关卡已改由 AssetBundles 承载 | L3 | `globals.py --oracle bp-1.5.1-pc` 的 `scenes` 字段 | 已证（机制） | 关卡存储迁移 |
-| F11 | Android 1.3.0：Unity `4.1.2f1`；TimeManager/PhysicsManager 的 9 个字段与 1.0 相同；BuildSettings 20 个场景、0 个关卡场景 | L3 | `globals.py --main-data C:\tmp\bp_versions\v130_android\mainData --json` | 已证（机制） | 跨平台旁证 |
+| F11 | Android 1.3.0：Unity `4.1.2f1`；TimeManager/PhysicsManager 的 9 个字段与 1.0 相同；BuildSettings 20 个场景、0 个关卡场景 | L3 | `globals.py --main-data <Android 1.3 mainData> --json`（Android APK 提取；未入 oracle） | 已证（机制） | 跨平台旁证 |
 | F12 | 跨 1.0 Windows、1.3.0 Windows/Android、1.5.1 Windows，`Fixed Timestep`、`Maximum Allowed Timestep`、`TimeScale`、gravity、bounce、sleep 速度、maxAngular、minPenetration、solver 迭代数全部未变 | L3 | F01/F02/F08/F11/F14 的并集 | 已证（机制） | 物理全局参数冻结 |
 | F13 | 1.3/1.5.1 的 `EnsureRigidbody` 用局部变量接收 Rigidbody（`val` / `m_rigidBody`），不是 `base.rigidbody`；探针必须匹配任意接收者 | L3 | `probe/out/il13/BasePart.cs:674-683`、`probe/out/il151/BasePart.cs:786-795` | 已证（机制） | 仪器表达力 |
 | F14 | 1.3.0 Windows（Advanced Installer `/extract` 解出）：Unity `4.1.2f1`；TimeManager/PhysicsManager 与 1.0 相同；BuildSettings 20 个场景、0 个关卡场景 | L3 | `globals.py --oracle bp-1.3.0-pc --json` | 已证（机制） | 版本轴物理 delta |

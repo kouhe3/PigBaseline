@@ -15,7 +15,7 @@
 | 只读 oracle | `oracle/<id>/`（gitignored；id 与配方见 `tools/oracle/registry.json`；工作流见 `docs/oracles.md`） | `BP_ROOT` / `BP_MAIN_DATA` / `BP_ASSEMBLY` |
 | backlog 发布 | `docs/agents/issue-tracker.md`（未装；暂用 `tasks/plan.md`） | — |
 | 配套文件 | `docs/agents/issue-tracker.md` / `triage-labels.md` / `domain.md`（mattpocock 侧，未装） | — |
-| 门禁 | `uv run --no-project --with UnityPy python tools/assets/globals.py --check`；`python tools/oracle/verify.py --all`；`python tools/il/body_defaults.py --check`；`uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check`；`uv run --no-project --with UnityPy python tools/assets/gamedata.py --check`；`python tools/il/forces.py --check`；`uv run --no-project --with UnityPy python tools/il/rope_spring.py --check`；`bash C:\Users\K\.omp\agent\skills\face-spaghetti\scripts\append-only-check.sh --worktree` | — |
+| 门禁 | `uv run --no-project --with UnityPy python tools/assets/globals.py --check`；`python tools/oracle/verify.py --all`；`python tools/il/body_defaults.py --check`；`uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check`；`uv run --no-project --with UnityPy python tools/assets/gamedata.py --check`；`python tools/il/forces.py --check`；`uv run --no-project --with UnityPy python tools/il/rope_spring.py --check`；`bash ~/.omp/agent/skills/face-spaghetti/scripts/append-only-check.sh --worktree` | — |
 
 配套分工见 skill 的 `references/pairing.md`；本文件只记落点。
 
@@ -23,12 +23,12 @@
 
 | 项 | 值 |
 |---|---|
-| Python | `C:\Users\K\AppData\Local\Programs\Python\Python314\python.exe` |
-| uv | `C:\Users\K\AppData\Local\Microsoft\WinGet\Links\uv.exe`（0.13.10） |
-| ilspycmd | `C:\Users\K\.dotnet\tools\ilspycmd.exe`（10.1.1.8388） |
-| 7-Zip | `C:\Program Files\7-Zip-Zstandard\7z.exe` |
-| Git Bash | `C:\Program Files\Git\bin\bash.exe` |
-| 参考工程 | `C:\tmp\BAD_PIGGIES\PigForge`（旧实现，仅作 L2 对照，不是 oracle） |
+| Python | `python`（3.14） |
+| uv | `uv`（0.13.10） |
+| ilspycmd | `ilspycmd`（10.1.1.8388） |
+| 7-Zip | `7z`（PATH） |
+| Git Bash | `bash`（Git for Windows） |
+| 参考工程 | 本地 PigForge 参考工程（不在本仓库；仅作 L2 对照，不是 oracle） |
 
 ## 共享资源
 
