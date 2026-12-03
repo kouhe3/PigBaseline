@@ -1214,7 +1214,12 @@
     },
     {
       "class": "Spring",
-      "class_fields": {},
+      "class_fields": {
+        "m_endPointPrefab": {
+          "m_FileID": 0,
+          "m_PathID": 649
+        }
+      },
       "colliders": [
         {
           "center": {

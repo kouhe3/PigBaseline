@@ -1,0 +1,49 @@
+{
+  "rope": {
+    "angle_deg": 75.0,
+    "content_present": false,
+    "files_scanned": 215,
+    "force_at_total5_delta0_1": 15.0,
+    "force_scale": 100.0,
+    "nominal_8_joints": 4.5,
+    "part_rope": [],
+    "rope_components": 0,
+    "segments": 8,
+    "spacing": 0.5,
+    "stretch_factor": 1.05,
+    "threshold": 4.7250000000000005
+  },
+  "spring": {
+    "endpoint": {
+      "angularDrag": 0.05000000074505806,
+      "collider": {
+        "center": {
+          "x": 0.0,
+          "y": -0.4000000059604645,
+          "z": 0.0
+        },
+        "size": {
+          "x": 0.699999988079071,
+          "y": 0.20000000298023224,
+          "z": 1.0
+        }
+      },
+      "constraints": 56,
+      "drag": 0.0,
+      "mass": 1.0,
+      "material": "Contraption_PhysMat"
+    },
+    "joint": {
+      "angular": "Locked",
+      "bounciness": 0.0,
+      "limit": 0.0,
+      "spring": 30.0,
+      "x": "Locked",
+      "y": "Limited",
+      "z": "Locked"
+    },
+    "part_joint_strength": 1,
+    "part_joint_type": 1,
+    "part_mass": 0.30000001192092896
+  }
+}

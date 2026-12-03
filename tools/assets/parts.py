@@ -42,6 +42,7 @@ CLASS_FIELDS = {
     "Rocket": ["m_boostForce", "m_ignitionTime", "m_boostDuration", "m_boostEndDuration", "m_maximumSpeed", "m_direction"],
     "Bellows": ["m_boostForce", "m_direction"],
     "TNT": ["m_explosionImpulse", "m_explosionRadius", "m_triggerSpeed"],
+    "Spring": ["m_endPointPrefab"],
 }
 
 

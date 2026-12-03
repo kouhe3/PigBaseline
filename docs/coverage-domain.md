@@ -11,5 +11,7 @@
 | 碰撞体 / 材质 | 33 个 Part prefab 的 24 个 collider、4 个 PhysicMaterial | 接触法线、摩擦/弹性范围 | measured（prefab）；运行时补加的碰撞体 unmeasured | F18/F19/F20 |
 | 关节 | prefab 枚举 + GameData 强度 2.37/2.37/10/15；breakForce = 两端之和 | 断裂阈值、弹簧 sag、焊点柔性 | measured（prefab + GameData） | F21/F23/F26 |
 | 施力件 | Engine 150 / Fan 30 / MotorWheel 100；Fan 7/3、Plane 37/16、Rotor 120/7；MotorWheel 50；Rocket 35/50；Bellows 30；TNT 25/8/4 | 终端速度、推力方向、冲量上限、延迟曲线 | measured（公式 + prefab 常量；未实机验证） | F21/F27-F33 |
+| 弹簧 | Spring part mass 0.3；endpoint 1.0；y 限位 spring 30 / limit 0 / bounce 0；x/z/angular Locked | 拉伸/压缩的回复力、连接点几何 | measured（prefab + joint 配置；无 breakForce） | F34 |
+| 绳索 | 8 段 / 75° / 0.5 间距 / 100 力系数 / 1.05 阈值；1.0 内容无实例 | 段间约束、总长超限后的两端力 | code-only measured；运行时 unmeasured（回流：后续 oracle 有 Rope prefab 或运行时创建） | F35/F36/F37 |
 | 生命周期 | 建造期无刚体、Start 装配、RESET、出界清理 | body 集合/质量在状态迁移前后守恒 | unmeasured；回流：Core 状态机提取 | — |
 

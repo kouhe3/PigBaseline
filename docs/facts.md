@@ -40,4 +40,8 @@
 | F31 | 1.0 的 Bellows：前 0.5 s `u=1−t/0.5`，`factor=1−u²`，`F=factor×m_boostForce`；周期 1.1 s；压缩比例 `Lerp(1,0.3)` | L3 | `probe/out/il100/Bellows.cs:57-77,95-113`；`forces.py --check` | 已证（机制） | 风箱 |
 | F32 | 1.0 的 TNT：相对速度 > `m_triggerSpeed` 触发；半径 `m_explosionRadius`；每目标 `forceFactor=1/子碰撞体数`，`impulse=forceFactor×m_explosionImpulse/max(d,1)^1.5`；质量 <0.4 时再乘 `mass/0.4` | L3 | `probe/out/il100/TNT.cs:50-116`；`forces.py --check` | 已证（机制） | TNT |
 | F33 | 施力公式仪器锁定：6 个源码文件的关键表达式 + 8 组 prefab 常量 + 17 个数值用例；数值仅为公式回归，不是原版运行时观测 | L3 | `python tools/il/forces.py --check` / `--selftest` | 已证（机制） | 施力件 L0 |
+| F34 | 1.0 Spring：part mass 0.3；endpoint mass 1.0 / drag 0 / angularDrag 0.05 / constraints 56 / BoxCollider 0.7×0.2×1.0、center (0,−0.4,0)、Contraption_PhysMat；ConfigurableJoint x/z/angular Locked、y Limited、limit 0、spring 30、bounciness 0；**没有 breakForce** | L3 | `probe/out/il100/Spring.cs:35-70`；`tools/il/rope_spring.py --check` | 已证（机制） | 弹簧 L0 |
+| F35 | 1.0 Rope 代码：8 段、±75°、间距 0.5、hinge 轴 forward、根 body kinematic；`nominal = 0.5×(joints+1)`，总长 > `1.05×nominal` 时两端加 `(1+total−nominal)×100×Δp` | L3 | `probe/out/il100/Rope.cs:8-90`；`rope_spring.py --check` | 已证（机制） | 绳索 L0 |
+| F36 | 1.0 构建内容里没有 Rope 实例或 `Part_Rope*` prefab：扫描 215 个 sharedassets/level 文件，Rope 组件 0、Part_Rope 0；`PartType.Rope = 30` 只是未使用的枚举 | L3 | `tools/il/rope_spring.py` 的 `files_scanned/rope_components/part_rope` | 已证（现象） | 绳索内容边界 |
+| F37 | rope_spring 仪器：Rope/Spring 源码断言 + Spring prefab/endpoint 常量 + Rope 内容扫描；Rope 的运行时行为记 `unmeasured` | L3 | `python tools/il/rope_spring.py --check` / `--selftest` | 已证（机制） | 仪器 |
 
