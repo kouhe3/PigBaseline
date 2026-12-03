@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Piggies` (sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/assets/manifest.py --check` + `python tools/il/body_defaults.py --check` | round=1 | status=done | date=2026-12-03
+gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Piggies` (sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/assets/manifest.py --check` + `python tools/il/body_defaults.py --check` | round=2 | status=done | date=2026-12-03
 
 ## 范围
 
@@ -24,4 +24,15 @@ gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Pig
 - 刚体默认值已从 IL 提取并冻结：BasePart `0.2 / 0.05 / 56`，Pig 低速 ramp，Balloon `2 / 0.5 / 48` 等。
 - 1.0 有 108 个构建场景，其中 95 个关卡场景（52 个 `Level_*`、43 个 `test*`、5 个 Sandbox）。
 - 下一轮：跑 1.3.0 / 1.5.1 的 globals 与 body defaults（F08/F09），再进碰撞体与材质。
+
+## Round 2
+
+- [x] 1.5.1 Windows：globals + body defaults
+- [x] 1.3.0：Windows Crack DLL + Android APK 的 body defaults
+- [x] 1.3.0 globals：用 Android 1.3 APK 旁证（Windows installer payload 未解包）
+- [x] 修仪器：刚体接收者从 `rigidbody` 放宽到任意局部变量
+
+结果：1.0 / 1.3 / 1.5.1 的 TimeManager 与 PhysicsManager 九个字段全同；8 类刚体默认值全同。引擎从 3.5.6f2 → 4.1.2f1（Android 1.3）→ 4.2.1f4（Windows 1.5.1）；关卡存储从 BuildSettings（1.0，95 个关卡场景）迁到 AssetBundles（1.3/1.5.1，BuildSettings 0 个关卡场景）。
+
+未测：1.3.0 Windows `mainData`；1.1.0 / 1.2.0 / 1.5.0。
 

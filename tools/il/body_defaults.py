@@ -32,8 +32,8 @@ TYPES = [
     "FanPropeller",
 ]
 
-DRAG = re.compile(r"rigidbody\.drag\s*=\s*([0-9]+(?:\.[0-9]+)?)f")
-ANGULAR_DRAG = re.compile(r"rigidbody\.angularDrag\s*=\s*([0-9]+(?:\.[0-9]+)?)f")
+DRAG = re.compile(r"\.drag\s*=\s*([0-9]+(?:\.[0-9]+)?)f")
+ANGULAR_DRAG = re.compile(r"\.angularDrag\s*=\s*([0-9]+(?:\.[0-9]+)?)f")
 CONSTRAINTS = re.compile(r"\(RigidbodyConstraints\)(-?\d+)")
 
 

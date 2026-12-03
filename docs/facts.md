@@ -14,6 +14,10 @@
 | F05 | Oracle 身份：1.0 PC RePack（KloneB@DGuY），Unity `3.5.6f2`；关键文件哈希见 `docs/manifest-bp-1.0-pc.json` | L3 | `python tools/assets/manifest.py --check` | 已证（机制） | 基准冻结 |
 | F06 | BPLE 不是基准：BPLE 684 类，2.4.3314 元数据覆盖其中 489 类；1.0 仅 257 类。BPLE 是 2.4.x 后期版本加 mod 层 | L2 | 会话内类集对比（`Assembly-CSharp` 目录 vs `global-metadata.dat`） | 已证（现象） | 排除 BPLE 出基准链 |
 | F07 | 1.0 运行期不改固定步长：全代码无 `fixedDeltaTime =` 赋值；`GameTime.cs:43,47` 只把 `Time.timeScale` 在 0/1 间切换 | L3 | `grep -rn "fixedDeltaTime\\s*="`、`grep -rn "Time.timeScale"`（`probe/out/il`） | 已证（机制） | F01 的 50 Hz 在运行时成立 |
-| F08 | 预测：1.5.1 的固定步长仍为 `0.02` | L1 | 待跑 `globals.py --main-data <1.5.1/mainData>` | 待证 | 版本轴物理 delta |
-| F09 | 预测：1.3.0 的刚体默认值与 1.0 相同 | L1 | 待跑 `body_defaults.py --assembly <1.3.0/Assembly-CSharp.dll>` | 待证 | 版本轴物理 delta |
+| F08 | 1.5.1 Windows：Unity `4.2.1f4`；固定步长 `0.02`、Maximum Allowed `0.05`、solver `6`、maxAngular `7`、gravity `−9.81`、bounce `2`、sleep `0.01` 与 1.0 相同 | L3 | `uv run --no-project --with UnityPy python tools/assets/globals.py --main-data <1.5.1/mainData> --json` | 已证（机制） | 版本轴物理 delta |
+| F09 | 1.3.0 的 8 类刚体默认值与 1.0 相同；Windows Crack DLL 与 Android 1.3 APK DLL 给出同一组值 | L3 | `python tools/il/body_defaults.py --assembly <1.3.0 DLL> --json`；两个 DLL 各跑一次 | 已证（机制） | 版本轴物理 delta |
+| F10 | 1.5.1 的 BuildSettings 只有 27 个场景、0 个 `Scenes/Levels/`；关卡已改由 AssetBundles 承载 | L3 | `globals.py` 的 `scenes` 字段 | 已证（机制） | 关卡存储迁移 |
+| F11 | Android 1.3.0：Unity `4.1.2f1`；TimeManager/PhysicsManager 的 9 个字段与 1.0 相同；BuildSettings 20 个场景、0 个关卡场景 | L3 | `globals.py --main-data <Android 1.3/mainData> --json` | 已证（机制） | 跨平台旁证 |
+| F12 | 跨 1.0 Windows、1.3.0 Android、1.5.1 Windows，`Fixed Timestep`、`Maximum Allowed Timestep`、`TimeScale`、gravity、bounce、sleep 速度、maxAngular、minPenetration、solver 迭代数全部未变 | L3 | F01/F02/F08/F11 的并集 | 已证（机制） | 物理全局参数冻结 |
+| F13 | 1.3/1.5.1 的 `EnsureRigidbody` 用局部变量接收 Rigidbody（`val` / `m_rigidBody`），不是 `base.rigidbody`；探针必须匹配任意接收者 | L3 | `probe/out/il13/BasePart.cs:674-683`、`probe/out/il151/BasePart.cs:786-795` | 已证（机制） | 仪器表达力 |
 
