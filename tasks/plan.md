@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Piggies` (sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/assets/manifest.py --check` + `python tools/il/body_defaults.py --check` | round=1 | status=running | date=2026-12-03
+gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Piggies` (sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/assets/manifest.py --check` + `python tools/il/body_defaults.py --check` | round=1 | status=done | date=2026-12-03
 
 ## 范围
 
@@ -15,6 +15,13 @@ gate: passed | mode=改造后做 | oracle=BadPiggies.exe 1.0 @ `C:\Games\Bad Pig
 - [x] 探针：`mainData` 全局物理设置
 - [x] 探针：1.0 刚体默认值（IL）
 - [x] 冻结 oracle manifest
-- [ ] 门禁三条全绿
-- [ ] 版本轴：1.3.0 / 1.5.1 的 F08 / F09 预注册 claim
+- [x] 门禁三条全绿（含各自 selftest；append-only 检查 rc=0）
+- [x] 版本轴：1.3.0 / 1.5.1 的 F08 / F09 预注册 claim
+
+## Round 1 结果
+
+- 固定步长 **0.02 s（50 Hz）**，solver **6**，`m_MaxAngularVelocity` **7**，gravity **−9.81**。
+- 刚体默认值已从 IL 提取并冻结：BasePart `0.2 / 0.05 / 56`，Pig 低速 ramp，Balloon `2 / 0.5 / 48` 等。
+- 1.0 有 108 个构建场景，其中 95 个关卡场景（52 个 `Level_*`、43 个 `test*`、5 个 Sandbox）。
+- 下一轮：跑 1.3.0 / 1.5.1 的 globals 与 body defaults（F08/F09），再进碰撞体与材质。
 
