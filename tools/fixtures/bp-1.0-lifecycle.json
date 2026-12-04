@@ -1,4 +1,18 @@
 {
+  "add_collider_sites": [
+    "Balloon::Initialize",
+    "Sandbag::Initialize",
+    "e2dTerrainMesh::EnsureMeshColliderExists"
+  ],
+  "add_rigidbody_sites": [
+    "Balloon::EnsureRigidbody",
+    "Balloon::Initialize",
+    "BasePart::EnsureRigidbody",
+    "Pig::EnsureRigidbody",
+    "Sandbag::Initialize",
+    "Tail::EnsureRigidbody",
+    "Wings::EnsureRigidbody"
+  ],
   "ensure_rigidbody_callers": [
     "Balloon::Initialize",
     "Contraption::AddCustomConnectionBetweenParts",

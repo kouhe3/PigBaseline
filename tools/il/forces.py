@@ -215,6 +215,13 @@ IL_CHECKS = {
         ("call", "Vector3::op_Multiply"),
         ("callvirt", "Joint::set_anchor"),
     ],
+    "Sandbag::Initialize": [
+        ("ldc.r4", "0.0"),
+        ("ldc.r4", "-0.1"),
+        ("ldc.r4", "0.0"),
+        ("newobj", "Vector3::.ctor"),
+        ("callvirt", "SphereCollider::set_center"),
+    ],
     "Sandbag::Drop": [
         ("ldc.r4", "5"),
         ("call", "Vector3::get_up"),
@@ -240,6 +247,15 @@ SETTER_CHECKS = {
         "Rigidbody::set_drag(": [2.0],
         "Rigidbody::set_angularDrag(": [0.5],
         "Rigidbody::set_constraints(": [48],
+    },
+    "Sandbag::Initialize": {
+        "SphereCollider::set_radius(": [0.13],
+        "Rigidbody::set_drag(": [1.0],
+        "Rigidbody::set_angularDrag(": [10.0],
+        "Rigidbody::set_constraints(": [56],
+        "SpringJoint::set_minDistance(": [0.0],
+        "SpringJoint::set_spring(": [100.0],
+        "SpringJoint::set_damper(": [10.0],
     },
 }
 

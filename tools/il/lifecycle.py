@@ -27,6 +27,22 @@ FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-lifecycle.json"
 
 ENSURE = "BasePart::EnsureRigidbody"
 RUNNING = "Contraption::m_running"
+RIGIDBODY_COMPONENT = "AddComponent<class [UnityEngine]UnityEngine.Rigidbody>"
+COLLIDER_COMPONENT = "AddComponent<class [UnityEngine]UnityEngine."
+EXPECTED_RIGIDBODY_SITES = [
+    "Balloon::EnsureRigidbody",
+    "Balloon::Initialize",
+    "BasePart::EnsureRigidbody",
+    "Pig::EnsureRigidbody",
+    "Sandbag::Initialize",
+    "Tail::EnsureRigidbody",
+    "Wings::EnsureRigidbody",
+]
+EXPECTED_COLLIDER_SITES = [
+    "Balloon::Initialize",
+    "Sandbag::Initialize",
+    "e2dTerrainMesh::EnsureMeshColliderExists",
+]
 EXPECTED_CALLERS = [
     "Balloon::Initialize",
     "Contraption::AddCustomConnectionBetweenParts",
@@ -66,9 +82,19 @@ def scan(assembly):
     start_calls = sum(
         1 for op, arg in assembly.method("Contraption::StartContraption") if op in ("call", "callvirt") and ENSURE in arg
     )
+    rigidbody_sites = sorted(
+        name for name in assembly.methods if any(RIGIDBODY_COMPONENT in arg for _, arg in assembly.method(name))
+    )
+    collider_sites = sorted(
+        name
+        for name in assembly.methods
+        if any(COLLIDER_COMPONENT in arg and "Collider>" in arg for _, arg in assembly.method(name))
+    )
     return {
         "ensure_rigidbody_callers": callers,
         "start_contraption_ensure_calls": start_calls,
+        "add_rigidbody_sites": rigidbody_sites,
+        "add_collider_sites": collider_sites,
     }
 
 
@@ -98,10 +124,15 @@ def main():
     assembly = ilcode.Assembly.load(DLL)
     actual = scan(assembly)
 
-    if actual["ensure_rigidbody_callers"] != EXPECTED_CALLERS:
-        print("FAIL rigidbody assembly entry points changed:")
-        print(" ", actual["ensure_rigidbody_callers"])
-        return 1
+    for key, expected in (
+        ("ensure_rigidbody_callers", EXPECTED_CALLERS),
+        ("add_rigidbody_sites", EXPECTED_RIGIDBODY_SITES),
+        ("add_collider_sites", EXPECTED_COLLIDER_SITES),
+    ):
+        if actual[key] != expected:
+            print(f"FAIL {key} changed:")
+            print(" ", actual[key])
+            return 1
     missing = check_il(assembly)
     if missing:
         print("FAIL lifecycle IL drift:")
