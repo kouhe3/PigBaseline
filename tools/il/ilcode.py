@@ -28,6 +28,17 @@ ILSPY = os.environ.get("ILSPY", "ilspycmd")
 
 DEFAULT_DLL = REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll"
 
+
+def oracle_data(oracle):
+    """Return the BadPiggies_Data directory of an oracle id (e.g. bp-1.1.0-pc)."""
+    return REPO / "oracle" / oracle / "BadPiggies_Data"
+
+
+def oracle_dll(oracle):
+    """Return the Assembly-CSharp.dll path of an oracle id."""
+    return oracle_data(oracle) / "Managed" / "Assembly-CSharp.dll"
+
+
 METHOD_START = re.compile(r"^\s*\.method\b")
 METHOD_END = re.compile(r"^\t\} // end of method (?P<name>.+)$")
 INSN = re.compile(r"^\s*IL_[0-9a-fA-F]{4}: (?P<op>[A-Za-z0-9_.]+)(?: (?P<arg>.*))?$")

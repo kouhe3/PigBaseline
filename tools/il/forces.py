@@ -8,6 +8,7 @@ Run:
   python tools/il/forces.py --check
   python tools/il/forces.py --selftest
   python tools/il/forces.py --json
+  python tools/il/forces.py --json --oracle bp-1.1.0-pc
 """
 import argparse
 import copy
@@ -420,23 +421,26 @@ def check_il(assembly, checks=None, setters=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
+    parser.add_argument("--oracle", help="oracle id under oracle/ (e.g. bp-1.1.0-pc)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    assembly = ilcode.Assembly.load(DLL)
+    dll = ilcode.oracle_dll(args.oracle) if args.oracle else DLL
+    assembly = ilcode.Assembly.load(str(dll))
     missing = check_il(assembly)
+    actual = report()
+
+    if args.json:
+        print(json.dumps(actual, ensure_ascii=False, indent=2))
+
     if missing:
         print("FAIL IL formula drift:")
         for item in missing:
             print(" ", item)
         return 1
-    actual = report()
-
-    if args.json:
-        print(json.dumps(actual, ensure_ascii=False, indent=2))
 
     if args.write_fixture:
         args.fixture.parent.mkdir(parents=True, exist_ok=True)

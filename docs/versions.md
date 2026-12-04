@@ -19,3 +19,5 @@
 已知事实：1.0 是 Mono + Unity 3.5.6f2；1.1.0/1.2.0 是 Mono + 3.5.6f4；1.3.0 Windows/Android 都是 Mono + 4.1.2f1；1.5.0/1.5.1 Windows 是 Mono + 4.2.1f4；2.4.3314 是 IL2CPP + Unity 2020.3.39f1。2.X 不进入本轮 1.X 轴。
 所有 Windows 副本都在 gitignored 的 `oracle/<id>/`；获取与校验见 `docs/oracles.md`。
 
+PC 的 IL 轴：`globals`/`body_defaults`/`parts`/`gamedata`/`datasets` 与 `method_diff` 之外，`time_step`/`lifecycle`/`forces`/`rope_spring` 也已支持 `--oracle <id>`。六版本的通过/漂移见 F69–F72（`time_step` 六版本全过；`lifecycle` 1.3+ 新增入口；`forces` 1.5 仅受体形式变化；`rope_spring` 仅 1.0 锁通过）。
+

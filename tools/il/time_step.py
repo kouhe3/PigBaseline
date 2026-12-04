@@ -9,6 +9,7 @@ Run:
   python tools/il/time_step.py --check
   python tools/il/time_step.py --selftest
   python tools/il/time_step.py --json
+  python tools/il/time_step.py --json --oracle bp-1.1.0-pc
 """
 
 import argparse
@@ -63,13 +64,15 @@ def problems(actual):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
+    parser.add_argument("--oracle", help="oracle id under oracle/ (e.g. bp-1.1.0-pc)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    actual = scan(ilcode.Assembly.load(DLL))
+    dll = ilcode.oracle_dll(args.oracle) if args.oracle else DLL
+    actual = scan(ilcode.Assembly.load(str(dll)))
     found = problems(actual)
 
     if args.json:
@@ -100,7 +103,7 @@ def main():
         print(f"PASS time step ({actual['methods_scanned']} methods, no fixedDeltaTime write)")
 
     if args.selftest:
-        again = scan(ilcode.Assembly.load(DLL))
+        again = scan(ilcode.Assembly.load(str(dll)))
         if again != actual:
             print("SELFTEST FAIL: two scans differ")
             return 1

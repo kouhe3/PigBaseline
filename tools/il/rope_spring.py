@@ -4,6 +4,7 @@ Run:
   python tools/il/rope_spring.py --check
   python tools/il/rope_spring.py --selftest
   python tools/il/rope_spring.py --json
+  python tools/il/rope_spring.py --json --oracle bp-1.1.0-pc
 
 Formulas are asserted on IL instructions (L2). The asserted bytecode, prefab
 fields and constants are Rovio's, not MIT. See NOTICE.md.
@@ -231,29 +232,36 @@ def rope_constants(content):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
+    parser.add_argument("--oracle", help="oracle id under oracle/ (e.g. bp-1.1.0-pc)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    assembly = ilcode.Assembly.load(DLL)
+    dll = ilcode.oracle_dll(args.oracle) if args.oracle else DLL
+    assembly = ilcode.Assembly.load(str(dll))
     missing = check_il(assembly)
+
+    data_dir = ilcode.oracle_data(args.oracle) if args.oracle else REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data"
+    parts_data = json.loads(PARTS.read_text(encoding="utf-8"))
+    try:
+        actual = {
+            "spring": spring_constants(data_dir, parts_data),
+            "rope": rope_constants(scan_content(data_dir)),
+        }
+    except Exception as exc:
+        actual = {"error": f"{type(exc).__name__}: {exc}"}
+        print(f"WARN data extraction failed: {actual['error']}", file=sys.stderr)
+
+    if args.json:
+        print(json.dumps(actual, ensure_ascii=False, indent=2))
+
     if missing:
         print("FAIL IL formula drift:")
         for item in missing:
             print(" ", item)
         return 1
-
-    data_dir = REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data"
-    parts_data = json.loads(PARTS.read_text(encoding="utf-8"))
-    actual = {
-        "spring": spring_constants(data_dir, parts_data),
-        "rope": rope_constants(scan_content(data_dir)),
-    }
-
-    if args.json:
-        print(json.dumps(actual, ensure_ascii=False, indent=2))
 
     if args.write_fixture:
         args.fixture.parent.mkdir(parents=True, exist_ok=True)

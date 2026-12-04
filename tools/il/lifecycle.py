@@ -11,6 +11,7 @@ Run:
   python tools/il/lifecycle.py --check
   python tools/il/lifecycle.py --selftest
   python tools/il/lifecycle.py --json
+  python tools/il/lifecycle.py --json --oracle bp-1.1.0-pc
 """
 
 import argparse
@@ -115,33 +116,34 @@ def check_il(assembly, checks=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
+    parser.add_argument("--oracle", help="oracle id under oracle/ (e.g. bp-1.1.0-pc)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    assembly = ilcode.Assembly.load(DLL)
+    dll = ilcode.oracle_dll(args.oracle) if args.oracle else DLL
+    assembly = ilcode.Assembly.load(str(dll))
     actual = scan(assembly)
 
+    if args.json:
+        print(json.dumps(actual, ensure_ascii=False, indent=2, sort_keys=True))
+
+    drift = []
     for key, expected in (
         ("ensure_rigidbody_callers", EXPECTED_CALLERS),
         ("add_rigidbody_sites", EXPECTED_RIGIDBODY_SITES),
         ("add_collider_sites", EXPECTED_COLLIDER_SITES),
     ):
         if actual[key] != expected:
-            print(f"FAIL {key} changed:")
-            print(" ", actual[key])
-            return 1
-    missing = check_il(assembly)
-    if missing:
-        print("FAIL lifecycle IL drift:")
-        for item in missing:
+            drift.append(f"{key} changed: {actual[key]}")
+    drift.extend(check_il(assembly))
+    if drift:
+        print("FAIL lifecycle drift:")
+        for item in drift:
             print(" ", item)
         return 1
-
-    if args.json:
-        print(json.dumps(actual, ensure_ascii=False, indent=2, sort_keys=True))
 
     if args.write_fixture:
         args.fixture.parent.mkdir(parents=True, exist_ok=True)
@@ -163,7 +165,7 @@ def main():
         print(f"PASS lifecycle ({actual['start_contraption_ensure_calls']} bodies at StartContraption)")
 
     if args.selftest:
-        if scan(ilcode.Assembly.load(DLL)) != actual:
+        if scan(ilcode.Assembly.load(str(dll))) != actual:
             print("SELFTEST FAIL: two scans differ")
             return 1
         expected = json.loads(args.fixture.read_text(encoding="utf-8"))
