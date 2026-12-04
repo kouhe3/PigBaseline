@@ -12,5 +12,5 @@
 | 关节 | prefab 枚举 + GameData 强度 2.37/2.37/10/15；breakForce = 两端之和 | 断裂阈值、弹簧 sag、焊点柔性 | measured（prefab + GameData + IL 断力） | F21/F23/F26 |
 | 施力件 | Engine 150 / Fan 30 / MotorWheel 100；Fan 7/3、Plane 37/16、Rotor 120/7；MotorWheel 50；Rocket 35/50；Bellows 30；TNT 25/8/4；Balloon 11.5/10 + spring 100/10；Sandbag drop 5/−4 冲量 | 终端速度、推力方向、冲量上限、延迟曲线 | measured（IL 公式断言 + prefab 常量；未实机验证） | F21/F27-F33/F44-F46 |
 | 弹簧 | Spring part mass 0.3；endpoint 1.0；y 限位 spring 30 / limit 0 / bounce 0；x/z/angular Locked | 拉伸/压缩的回复力、连接点几何 | measured（prefab + IL joint 断言；无 breakForce） | F34 |
-| 绳索 | 8 段 / 75° / 0.5 间距 / 100 力系数 / 1.05 阈值；1.0 内容无实例 | 段间约束、总长超限后的两端力 | measured（IL 公式）；运行时 unmeasured（回流：后续 oracle 有 Rope prefab 或运行时创建） | F35/F36/F37 |
+| 绳索 | 8 段 / 75° / 0.5 间距 / 100 力系数 / 1.05 阈值；1.0 内容无实例，1.1.0+ 有 `Rope` prefab | 段间约束、总长超限后的两端力 | measured（IL 公式）；运行时 unmeasured（回流：在 1.1.0 关卡实机确认 Rope 被创建） | F35/F36/F37/F54 |
 | 生命周期 | 刚体装配仅 4 个入口（StartContraption 6 处）；Update 以 `m_running` 为门；StopContraption 销毁全部部件 | body 集合/质量在状态迁移前后守恒 | partial：装配与停止已证（F47）；出界清理 0 命中（F48）、RESET 与质量守恒 unmeasured（回流：实机观察或关卡脚本） | F47/F48 |

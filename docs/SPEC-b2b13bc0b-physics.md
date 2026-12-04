@@ -10,7 +10,7 @@
 | 被测程序集 | `oracle/bp-1.0.0-pc/BadPiggies_Data/Managed/Assembly-CSharp.dll`（471,552 字节，sha256 见 `docs/facts.md` F05 链路） |
 | IL 基座 | `ilspycmd 10.1.1.8388 -il` 整库转储：121,197 行 / **2,142** 个 `Class::Method` 块（缓存 `probe/out/il/Assembly-CSharp-d37b9bf7.il`） |
 | 数据基座 | `mainData`（TimeManager / PhysicsManager / BuildSettings / GameData）、`sharedassets0.assets`（33 个 `Part_*` prefab）、215 个 sharedassets/level 文件（Rope 扫描） |
-| 版本轴旁证 | `bp-1.3.0-pc`（2,793 方法）、`bp-1.5.1-pc`（3,219 方法） |
+| 版本轴旁证 | `bp-1.1.0-pc`（3.5.6f4，281 文件）、`bp-1.2.0-pc`（3.5.6f4，360）、`bp-1.3.0-pc`（4.1.2f1，2,793 方法）、`bp-1.5.0-pc`（4.2.1f4，88）、`bp-1.5.1-pc`（4.2.1f4，3,219） |
 | 不用作基座 | BPLE 2.4.x（F06，属 mod 层）；PigForge 参考工程（仅 L1 对照） |
 | 等级口径 | F38：`L2` = 自有工具读取/解析游戏产物；`L3` = 运行游戏或安装器 |
 
@@ -60,18 +60,18 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | spring | `rope_spring.py --check` → `PASS rope/spring`；9 个 setter 常量 == 期望，且 Spring 内无 `set_breakForce` | 2 个方法 | F34 |
 | rope | 同上；3 个方法序列（Create/Start/FixedUpdate）+ 内容扫描 215 文件 0 命中 | 3 个方法 | F35/F36 |
 | lifecycle | `lifecycle.py --check` → `PASS lifecycle (6 bodies at StartContraption)`；`EnsureRigidbody` 调用点 4 个、`AddComponent<Rigidbody>` 7 个、`AddComponent<*Collider>` 3 个，三项白名单逐项相等 | 2 个方法 + 全库调用点 | F47/F49 |
-| versions | `body_defaults.py --oracle bp-1.3.0-pc --json` 与 1.0 fixture 逐类相等；`--oracle bp-1.5.1-pc --json` 亦相等 | 8 类 × 2 版本 | F09/F42 |
+| versions | `body_defaults.py --oracle <id> --json` 与 1.0 fixture 逐类相等（1.1.0 / 1.2.0 / 1.3.0 / 1.5.0 / 1.5.1 全等）；`globals.py --oracle <id>` 的 9 个全局字段同样全等 | 8 类 × 5 版本 + 9 字段 | F09/F42/F51/F53 |
 | 仪器自证 | 每个仪器 `--selftest` 含一条「改常量必红」负例（forces 改 0.585、rope 改 0.5/30、body 改 2.5、time_step 改 0.5、lifecycle 改 0.2） | 5 个仪器 | F39/F40/F43 |
 
 ## 4. 不可判项 + 回流条件
 
 | 项 | 为什么现在不可判 | 回流条件 |
 |---|---|---|
-| Rope 运行时行为 | 1.0 内容里没有 Rope 实例或 prefab（F36），无对象可观测 | 后续 oracle 出现 `Part_Rope*`，或确认关卡运行时创建 |
+| Rope 运行时行为 | 1.0 内容里没有 Rope 实例或 prefab（F36）；1.1.0+ 的 sharedassets0 里有 `Rope` prefab（F54），但未观测其运行时创建 | 在 1.1.0 关卡里实机确认 Rope 被创建并录状态 |
 | 出界/掉落清理 | 1.0 IL 无出界销毁路径（F48），且无运行时观测通道 | 实机观察部件掉出屏幕后的存活，或找到关卡侧脚本 |
 | RESET 与质量守恒 | 需要运行时状态序列（日志/断点） | 接入真机日志或断点；L3 通道 |
-| 1.1.0 / 1.2.0 / 1.5.0 | 未入 oracle | registry + fetch + manifest 三份补齐 |
 | 任何「玩家可见」结论 | 无实机通道，最高只到 L2 | 需要 L4 观测 |
+| 1.1.0–1.5.1 的关卡实例 | prefab 清单已逐版本对比（F54），关卡内实例数与摆放未统计 | 逐关卡扫描 `Part_*` 实例 |
 
 ## 5. 失效条件
 
