@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Run 1.1 level cases against a probe copy and collect canonical load-state dumps.
+
+The player must be a probe copy with PigProbe.dll and a patched Assembly-CSharp.dll
+(menu-controller build path + StartContraption exit hook).
+
+For each level the script writes pigdrive.txt (`load=<buildIndex>`, `dump=1`,
+`seed=<seed>`), restores a clean Progress.dat, runs the player headless for a
+bounded time, and copies `canonical.json` to the output directory.
+
+Run:
+  python tools/game/level_cases.py --exe probe/game11/BadPiggies.exe --indices 60,75,110
+  python tools/game/level_cases.py --exe ... --indices 60 --clean-save probe/backup/.../Progress.dat
+"""
+
+import argparse
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def save_dir(name):
+    return Path(os.environ["USERPROFILE"]) / "AppData" / "LocalLow" / "Rovio" / name
+
+
+def restore(clean, name):
+    if clean is None:
+        return
+    target = save_dir(name) / "Progress.dat"
+    if not target.parent.exists():
+        return
+    shutil.copyfile(clean, target)
+    for suffix in (".bak", ".bak2"):
+        stale = target.parent / ("Progress.dat" + suffix)
+        if stale.exists():
+            stale.unlink()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--exe", required=True, help="probe BadPiggies.exe (probe/game11/...)")
+    parser.add_argument("--indices", required=True, help="comma-separated 1.1 build indices (F78)")
+    parser.add_argument("--out", default=str(REPO / "probe" / "out" / "cases"))
+    parser.add_argument("--seconds", type=float, default=25.0)
+    parser.add_argument("--seed", type=int, default=12345)
+    parser.add_argument("--clean-save", help="Progress.dat to restore before each run")
+    parser.add_argument("--save-name", default="Bad Piggies", help="LocalLow/Rovio/<save-name>")
+    args = parser.parse_args()
+
+    exe = Path(args.exe).resolve()
+    if not exe.exists():
+        print(f"missing exe {exe}")
+        return 2
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    config = exe.parent / "pigdrive.txt"
+    canonical = exe.parent / "canonical.json"
+    clean = Path(args.clean_save) if args.clean_save else None
+
+    for index in [int(item) for item in args.indices.split(",")]:
+        restore(clean, args.save_name)
+        config.write_text(f"load={index}\ndump=1\nseed={args.seed}\n", encoding="utf-8", newline="\n")
+        if canonical.exists():
+            canonical.unlink()
+        try:
+            subprocess.run([str(exe), "-batchmode"], cwd=str(exe.parent), timeout=args.seconds)
+        except subprocess.TimeoutExpired:
+            pass
+        if not canonical.exists():
+            print(f"{index} FAIL (no canonical.json)")
+            return 1
+        target = out / f"lvl{index}.json"
+        shutil.copyfile(canonical, target)
+        print(f"{index} ok {target.stat().st_size} bytes")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

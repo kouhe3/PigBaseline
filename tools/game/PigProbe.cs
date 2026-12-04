@@ -34,6 +34,11 @@ public static class PigProbe
     static bool configRead;
     static bool dumpRequested;
     static bool dumped;
+    static int loadIndex = -1;
+    static bool loadStarted;
+    static bool levelStarted;
+    static UnityEngine.Object controllerPrefab;
+    static int seed = 12345;
 
     static string LogPath()
     {
@@ -141,6 +146,10 @@ public static class PigProbe
         {
             return;
         }
+        if (loadIndex >= 0 && !loadStarted)
+        {
+            return;
+        }
         dumped = true;
         try
         {
@@ -197,6 +206,14 @@ public static class PigProbe
                 else if (line.StartsWith("dump=", StringComparison.Ordinal))
                 {
                     dumpRequested = line.Substring(5).Trim() != "0";
+                }
+                else if (line.StartsWith("load=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(5), out loadIndex);
+                }
+                else if (line.StartsWith("seed=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(5), out seed);
                 }
             }
             Write("DRIVE config level=" + driveLevel + " autostart=" + driveAutostart);
@@ -300,6 +317,25 @@ public static class PigProbe
                 Write("BEAT state=" + driveState + " scene=" + Application.loadedLevelName + " levels=" + (beatLevels == null ? -1 : beatLevels.Count));
             }
             ReadConfig();
+            if (loadIndex >= 0)
+            {
+                if (!loadStarted && Time.frameCount >= 120)
+                {
+                    loadStarted = true;
+                    Write("LOAD Application.LoadLevel(" + loadIndex + ")");
+                    try
+                    {
+                        Application.LoadLevel(loadIndex);
+                        Write("LOAD done scene=" + Application.loadedLevel + " " + Application.loadedLevelName);
+                    }
+                    catch (Exception error)
+                    {
+                        Write("LOAD ERR " + error.GetType().Name + " " + error.Message);
+                    }
+                }
+                driveState = 3;
+                return;
+            }
             if (driveLevel < 0)
             {
                 driveState = 3;
@@ -485,6 +521,97 @@ public static class PigProbe
         Key(b, "friction_combine"); b.Append(((int)m.frictionCombine).ToString(CultureInfo.InvariantCulture)); b.Append(',');
         Key(b, "bounce_combine"); b.Append(((int)m.bounceCombine).ToString(CultureInfo.InvariantCulture));
         b.Append('}');
+    }
+
+    static void StartLevelContraption()
+    {
+        Type managerType = GameType("LevelManager");
+        if (managerType == null)
+        {
+            Write("LEVEL no LevelManager type");
+            return;
+        }
+        UnityEngine.Object manager = UnityEngine.Object.FindObjectOfType(managerType);
+        if (manager == null)
+        {
+            Write("LEVEL no LevelManager instance");
+            return;
+        }
+        object asset = Get(manager, "m_oneStarContraption");
+        if (asset == null)
+        {
+            Write("LEVEL no oneStarContraption");
+            return;
+        }
+        if (controllerPrefab == null)
+        {
+            Write("LEVEL no controller prefab");
+            return;
+        }
+        UnityEngine.Object instance = UnityEngine.Object.Instantiate(controllerPrefab, Vector3.zero, Quaternion.identity);
+        Component controller = instance as Component;
+        if (controller == null)
+        {
+            Write("LEVEL instantiate failed");
+            return;
+        }
+        Type controllerType = GameType("MenuContraptionController");
+        if (controllerType == null || !controllerType.IsInstanceOfType(controller))
+        {
+            Write("LEVEL no controller component");
+            return;
+        }
+        if (Get(controller, "m_gameData") == null)
+        {
+            Type behaviour = GameType("WPFMonoBehaviour");
+            PropertyInfo data = behaviour == null ? null : behaviour.GetProperty("gameData", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (data != null)
+            {
+                object gameData = data.GetValue(null, null);
+                if (gameData != null)
+                {
+                    SetField(controller, "m_gameData", gameData);
+                }
+            }
+        }
+        MethodInfo create = controllerType.GetMethod("CreateContraption", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(TextAsset) }, null);
+        if (create == null)
+        {
+            Write("LEVEL no CreateContraption");
+            return;
+        }
+        try
+        {
+            UnityEngine.Random.seed = seed;
+            Write("LEVEL seed=" + seed);
+            create.Invoke(controller, new object[] { asset });
+            Write("LEVEL CreateContraption invoked");
+        }
+        catch (Exception error)
+        {
+            Write("LEVEL create ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static void SetField(object target, string name, object value)
+    {
+        try
+        {
+            Type type = target.GetType();
+            while (type != null)
+            {
+                FieldInfo field = type.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (field != null)
+                {
+                    field.SetValue(target, value);
+                    return;
+                }
+                type = type.BaseType;
+            }
+        }
+        catch (Exception)
+        {
+        }
     }
 
     static void DumpCanonical(object contraption)
@@ -746,6 +873,44 @@ public static class PigProbe
     {
         try
         {
+            if (controllerPrefab == null)
+            {
+                Type managerType = GameType("MenuContraptionManager");
+                UnityEngine.Object manager = managerType == null ? null : UnityEngine.Object.FindObjectOfType(managerType);
+                if (manager != null)
+                {
+                    controllerPrefab = Get(manager, "m_menuContraptionControllerPrefab") as UnityEngine.Object;
+                    if (controllerPrefab != null)
+                    {
+                        Write("LEVEL captured controller prefab");
+                    }
+                }
+            }
+            if (loadIndex >= 0 && !loadStarted)
+            {
+                loadStarted = true;
+                Write("LOAD levelCount=" + Application.levelCount + " current=" + Application.loadedLevel + " " + Application.loadedLevelName);
+                Write("LOAD Application.LoadLevel(" + loadIndex + ")");
+                try
+                {
+                    Application.LoadLevel(loadIndex);
+                    Write("LOAD done scene=" + Application.loadedLevel + " " + Application.loadedLevelName);
+                }
+                catch (Exception error)
+                {
+                    Write("LOAD ERR " + error.GetType().Name + " " + error.Message);
+                }
+                return;
+            }
+            if (loadIndex >= 0 && frames % 60 == 0)
+            {
+                Write("SCENE " + Application.loadedLevel + " " + Application.loadedLevelName + " levelCount=" + Application.levelCount);
+            }
+            if (loadIndex >= 0 && loadStarted && !levelStarted && Application.loadedLevel == loadIndex)
+            {
+                levelStarted = true;
+                StartLevelContraption();
+            }
             frames++;
             if (frames % Every != 0)
             {

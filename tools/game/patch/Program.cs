@@ -158,7 +158,7 @@ namespace PigPatch
 
         private static void InsertExitHook(MethodDefinition method, MethodReference hook)
         {
-            List<Instruction> returns = new List<Instruction>();
+            List<Instruction> returns = [];
             foreach (Instruction instruction in method.Body.Instructions)
             {
                 if (instruction.OpCode == OpCodes.Ret)

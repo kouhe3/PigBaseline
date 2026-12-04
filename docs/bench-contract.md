@@ -20,7 +20,7 @@ bench 的输入是「case + 两份 canonical document」，输出是契约级判
 {
   "case_id": "bp-1.1.0-pc/dataset/Flying_Plane_TNT",
   "input": { "kind": "dataset", "id": "Flying_Plane_TNT", "sha256": "<asset hash>" },
-  "runtime": { "fixed_step": 0.02, "gravity": [0, -9.81, 0], "solver_iterations": 6 },
+  "runtime": { "fixed_step": 0.02, "gravity": [0, -9.81, 0], "solver_iterations": 6, "seed": 12345 },
   "mode": "load",
   "ticks": 0,
   "script": []
@@ -34,6 +34,7 @@ bench 的输入是「case + 两份 canonical document」，输出是契约级判
 | `drive` | 脚本化输入（油门/转向/时间），按 tick 对齐 |
 
 第一批 case 用 `load`：只验「关卡/数据集 → 物理世界」是否一致，不掺求解器差异。
+构造期会消耗 `UnityEngine.Random` 的实现（如 Balloon 的位置与弹簧长度）必须在 case 里固定 `seed`，否则 load-state 不可复现。
 
 ## 3. Canonical document
 
