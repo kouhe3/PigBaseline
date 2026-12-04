@@ -7,3 +7,5 @@ __pycache__/
 Thumbs.db
 /oracle/
 /.omp/
+tools/game/patch/bin/
+tools/game/patch/obj/

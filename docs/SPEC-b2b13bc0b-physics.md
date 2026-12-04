@@ -10,7 +10,7 @@
 | 被测程序集 | `oracle/bp-1.0.0-pc/BadPiggies_Data/Managed/Assembly-CSharp.dll`（471,552 字节，sha256 见 `docs/facts.md` F05 链路） |
 | IL 基座 | `ilspycmd 10.1.1.8388 -il` 整库转储：121,197 行 / **2,142** 个 `Class::Method` 块（缓存 `probe/out/il/Assembly-CSharp-d37b9bf7.il`） |
 | 数据基座 | `mainData`（TimeManager / PhysicsManager / BuildSettings / GameData）、`sharedassets0.assets`（33 个 `Part_*` prefab）、215 个 sharedassets/level 文件（Rope 扫描） |
-| 版本轴旁证 | `bp-1.1.0-pc`（3.5.6f4，281 文件）、`bp-1.2.0-pc`（3.5.6f4，360）、`bp-1.3.0-pc`（4.1.2f1，2,793 方法）、`bp-1.5.0-pc`（4.2.1f4，88）、`bp-1.5.1-pc`（4.2.1f4，3,219） |
+| 版本轴旁证 | `bp-1.1.0-pc`（3.5.6f4，281 文件）、`bp-1.2.0-pc`（3.5.6f4，360）、`bp-1.3.0-pc`（4.1.2f1，2,793 方法）、`bp-1.5.0-pc`（4.2.1f4，88）、`bp-1.5.1-pc`（4.2.1f4，3,219）；物理 IL diff 见 F58（1.5.0→1.5.1 零差异） |
 | 不用作基座 | BPLE 2.4.x（F06，属 mod 层）；PigForge 参考工程（仅 L1 对照） |
 | 等级口径 | F38：`L2` = 自有工具读取/解析游戏产物；`L3` = 运行游戏或安装器 |
 
@@ -37,7 +37,7 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | 全局物理 | gravity y `−9.8100004196167`、bounce `2.0`、sleep `0.009999999776482582`、maxAngular `7.0`、minPenetration `0.0010000000474974513`、solver `6` | F02 |
 | 时间写点 | 2,142 个方法中 `Time::set_fixedDeltaTime` **0** 命中；`Time::set_timeScale` 仅 `GameTime::Pause` 两处，常量 `0 / 1` | F07/F43 |
 | 刚体默认值 | BasePart `0.2/0.05/56`；Balloon `2/0.5/48`；KingPig `0.5/1`；Pig `0.2/0.05/56` + 低速斜坡 `0.2+2.5×(1−|v|)`；Sandbag `1/10/56`；Tail `1/0.2/56`；Wings `1/0.2/56`；FanPropeller angularDrag `1` 或 `1000` | F03/F41 |
-| prefab | 33 个 `Part_*`、24 个碰撞体（Box 21 / Sphere 2 / Capsule 1）、4 个 PhysicMaterial、**0/33** 自带 `Rigidbody` | F18/F19/F20/F50 |
+| prefab | 33 个 `Part_*`、24 个碰撞体（Box 21 / Sphere 2 / Capsule 1）、4 个 PhysicMaterial、**0/33** 自带 `Rigidbody`；预置车 123 个 `ContraptionDataset` 数据集 / 1,301 件（沙袋在 10 个数据集，Rope 0） | F18/F19/F20/F50/F55/F56 |
 | 关节 | 强度 `2.37 / 2.37 / 10 / 15`；`breakForce = a + b`（IL `Contraption::AddFixedJointBetweenParts`） | F23/F26 |
 | 施力件 | 功率因子 `min(ratio,10)^0.585`（ratio>1）/ `ratio^0.75`；Fan `pf^0.75`、`maxSpeed=pf·default`、`maxForce=force·pf`、`maxRot=1000·pf(+700)`；MotorWheel `maxSpeed=15·pf`、`t^0.4`、`√(1−v/vmax)`；Rocket 线性衰减；Bellows `1−u²`、`Lerp(1,0.3)`；TNT `^1.5`、`mass<0.4` 修正 | F27–F33 |
 | 弹簧 | joint x/z/angular Locked、y Limited=1、limit 0、spring 30、bounciness 0、无 breakForce | F34 |
@@ -71,7 +71,7 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | 出界/掉落清理 | 1.0 IL 无出界销毁路径（F48），且无运行时观测通道 | 实机观察部件掉出屏幕后的存活，或找到关卡侧脚本 |
 | RESET 与质量守恒 | 需要运行时状态序列（日志/断点） | 接入真机日志或断点；L3 通道 |
 | 任何「玩家可见」结论 | 无实机通道，最高只到 L2 | 需要 L4 观测 |
-| 1.1.0–1.5.1 的关卡实例 | prefab 清单已逐版本对比（F54），关卡内实例数与摆放未统计 | 逐关卡扫描 `Part_*` 实例 |
+| 数据集 ↔ 关卡映射 | 预置车数据集已解析（F55-F56），但 `LevelManager.m_prebuiltContraption` 的生成 TypeTree 读不了 1.0 布局（差 12 字节，F57） | 按 1.0 布局重解 LevelManager，或扫 raw PPtr |
 
 ## 5. 失效条件
 
