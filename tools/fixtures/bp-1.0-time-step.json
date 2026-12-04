@@ -1,0 +1,13 @@
+{
+  "fixed_delta_time_writes": 0,
+  "methods_scanned": 2142,
+  "time_scale_writes": {
+    "GameTime::Pause": {
+      "calls": 2,
+      "values": [
+        0.0,
+        1.0
+      ]
+    }
+  }
+}

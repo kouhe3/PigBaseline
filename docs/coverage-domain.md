@@ -5,7 +5,7 @@
 
 | 域 | L0：提取的输入契约 | L1：候选引擎必须满足的不变量 | 状态 | fact |
 |---|---|---|---|---|
-| Tick / 积分 | 固定步长 50 Hz、solver 6、sleep 阈值 | 同输入可复现；步长缩放符合契约 | partial：F01/F02 已证（L2）；F07（运行期不改步长）仍待证 | F01/F02/F07 |
+| Tick / 积分 | 固定步长 50 Hz、solver 6、sleep 阈值 | 同输入可复现；步长缩放符合契约 | measured（F01/F02/F07，均为 L2） | F01/F02/F07 |
 | 全局物理参数 | 重力、bounce 2、maxAngularVelocity 7、minPenetration 0.001 | 角速度模长 ≤ 7；bounce 阈值行为 | measured（L2 数据） | F02 |
 | 刚体默认值 | drag/angularDrag/constraints/插值/质量 | 阻尼衰减曲线、2.5D 冻结 | measured（8 类 IL setter 常量 + Pig 斜坡） | F03/F41 |
 | 碰撞体 / 材质 | 33 个 Part prefab 的 24 个 collider、4 个 PhysicMaterial | 接触法线、摩擦/弹性范围 | measured（prefab）；运行时补加的碰撞体 unmeasured | F18/F19/F20 |

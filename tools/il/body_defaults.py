@@ -40,6 +40,12 @@ SETTERS = {
     "constraints": "Rigidbody::set_constraints(",
 }
 
+# F13: EnsureRigidbody loads the Rigidbody from component get_ridigbody (1.0),
+# a local (1.3) or the m_rigidBody field (1.5.1); the parser must not depend
+# on the form.
+RECEIVER_METHOD = "BasePart::EnsureRigidbody"
+RECEIVER_SETTER = "Rigidbody::set_drag("
+
 # F03: below 1 m/s both drag values ramp to 0.2 + 2.5 * (1 - |v|).
 RAMP_CHECKS = {
     "Pig::FixedUpdate": [
@@ -77,6 +83,26 @@ def read_defaults(assembly):
     return out
 
 
+def receiver_shape(assembly):
+    """How EnsureRigidbody loads the Rigidbody before set_drag: call / local / field."""
+    try:
+        insns = assembly.method(RECEIVER_METHOD)
+    except ilcode.DumpMissing:
+        return "missing"
+    for index, (op, arg) in enumerate(insns):
+        if op not in ("call", "callvirt") or RECEIVER_SETTER not in arg:
+            continue
+        window = insns[max(0, index - 4) : index]
+        if any("::get_rigidbody(" in window_arg for _, window_arg in window):
+            return "call"
+        if any(window_op.startswith("ldloc") for window_op, _ in window):
+            return "local"
+        if any(window_op == "ldfld" and "BasePart::m_rigidBody" in window_arg for window_op, window_arg in window):
+            return "field"
+        return "other"
+    return "missing"
+
+
 def compare(actual, expected):
     diffs = []
     for key in sorted(set(actual) | set(expected)):
@@ -109,6 +135,8 @@ def main():
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--write-fixture", action="store_true")
+    parser.add_argument("--expect-receiver", choices=["call", "local", "field", "other", "missing"],
+                        help="Assert how BasePart::EnsureRigidbody loads the Rigidbody")
     args = parser.parse_args()
 
     assembly_path = (
@@ -117,6 +145,12 @@ def main():
         else args.assembly
     )
     assembly = ilcode.Assembly.load(assembly_path, force=args.force)
+    shape = receiver_shape(assembly)
+    if args.expect_receiver:
+        print(f"receiver={shape}")
+        if shape != args.expect_receiver:
+            print(f"FAIL receiver shape {shape} != {args.expect_receiver}")
+            return 1
     missing = check_il(assembly)
     if missing:
         print("FAIL IL formula drift:")
@@ -166,6 +200,9 @@ def main():
         ]
         if not check_il(assembly, broken):
             print("SELFTEST FAIL: mutated ramp constant still passed")
+            return 1
+        if receiver_shape(assembly) not in ("call", "local", "field"):
+            print(f"SELFTEST FAIL: unknown receiver shape {receiver_shape(assembly)}")
             return 1
         print("SELFTEST OK")
 
