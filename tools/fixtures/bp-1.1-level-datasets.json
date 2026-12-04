@@ -1,0 +1,845 @@
+{
+  "source": "AssetRipper 2.0.0 export of oracle/bp-1.1.0-pc (ExportedProject/Assets/Scenes + TextAsset)",
+  "levels": [
+    {
+      "index": 15,
+      "scene": "Level_05",
+      "prebuilt": null,
+      "one_star": "Level_05_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 16,
+      "scene": "Level_14",
+      "prebuilt": null,
+      "one_star": "Level_14_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 17,
+      "scene": "Level_15",
+      "prebuilt": null,
+      "one_star": "Level_15_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 18,
+      "scene": "Level_17",
+      "prebuilt": null,
+      "one_star": "Level_17_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 19,
+      "scene": "Level_18",
+      "prebuilt": null,
+      "one_star": "Level_18_contraption.txt",
+      "parts": 6,
+      "sandbag": 0
+    },
+    {
+      "index": 20,
+      "scene": "Level_20",
+      "prebuilt": null,
+      "one_star": "Level_20_contraption.txt",
+      "parts": 1,
+      "sandbag": 0
+    },
+    {
+      "index": 21,
+      "scene": "Level_21",
+      "prebuilt": "Empty_contraption.txt",
+      "one_star": "Level_21_contraption.txt",
+      "parts": 6,
+      "sandbag": 0
+    },
+    {
+      "index": 22,
+      "scene": "Level_22",
+      "prebuilt": null,
+      "one_star": "Level_22_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 23,
+      "scene": "Level_24",
+      "prebuilt": null,
+      "one_star": "Level_24_contraption.txt",
+      "parts": 2,
+      "sandbag": 0
+    },
+    {
+      "index": 24,
+      "scene": "Level_25",
+      "prebuilt": null,
+      "one_star": "Level_25_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 25,
+      "scene": "Level_26",
+      "prebuilt": null,
+      "one_star": "Level_26_contraption.txt",
+      "parts": 6,
+      "sandbag": 0
+    },
+    {
+      "index": 26,
+      "scene": "Level_30",
+      "prebuilt": null,
+      "one_star": "Level_30_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 27,
+      "scene": "Level_31",
+      "prebuilt": null,
+      "one_star": "Level_31_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 28,
+      "scene": "Level_32",
+      "prebuilt": null,
+      "one_star": "Level_32_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 29,
+      "scene": "Level_49",
+      "prebuilt": null,
+      "one_star": "Level_49_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 30,
+      "scene": "test02",
+      "prebuilt": null,
+      "one_star": "test02_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 31,
+      "scene": "test05",
+      "prebuilt": null,
+      "one_star": "test05_contraption.txt",
+      "parts": 6,
+      "sandbag": 0
+    },
+    {
+      "index": 32,
+      "scene": "test11",
+      "prebuilt": null,
+      "one_star": "test11_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 33,
+      "scene": "test13",
+      "prebuilt": null,
+      "one_star": "test13_contraption.txt",
+      "parts": 11,
+      "sandbag": 0
+    },
+    {
+      "index": 34,
+      "scene": "test21",
+      "prebuilt": null,
+      "one_star": "test21_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 35,
+      "scene": "test22",
+      "prebuilt": null,
+      "one_star": "test22_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 36,
+      "scene": "test23",
+      "prebuilt": null,
+      "one_star": "test23_contraption.txt",
+      "parts": 11,
+      "sandbag": 0
+    },
+    {
+      "index": 37,
+      "scene": "test25",
+      "prebuilt": null,
+      "one_star": "test25_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 38,
+      "scene": "test26",
+      "prebuilt": null,
+      "one_star": "test26_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 39,
+      "scene": "test28",
+      "prebuilt": null,
+      "one_star": "test28_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 40,
+      "scene": "test31",
+      "prebuilt": null,
+      "one_star": "test31_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 41,
+      "scene": "test35",
+      "prebuilt": null,
+      "one_star": "test35_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 42,
+      "scene": "test36",
+      "prebuilt": null,
+      "one_star": "test36_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 43,
+      "scene": "test39",
+      "prebuilt": null,
+      "one_star": "test39_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 44,
+      "scene": "test40",
+      "prebuilt": null,
+      "one_star": "test40_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 45,
+      "scene": "test41",
+      "prebuilt": null,
+      "one_star": "test41_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 46,
+      "scene": "test43",
+      "prebuilt": null,
+      "one_star": "test43_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 47,
+      "scene": "test44",
+      "prebuilt": null,
+      "one_star": "test44_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 48,
+      "scene": "test45",
+      "prebuilt": null,
+      "one_star": "test45_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 49,
+      "scene": "test47",
+      "prebuilt": null,
+      "one_star": "test47_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 50,
+      "scene": "test51",
+      "prebuilt": null,
+      "one_star": "test51_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 51,
+      "scene": "Level_01",
+      "prebuilt": null,
+      "one_star": "Level_01_contraption.txt",
+      "parts": 2,
+      "sandbag": 0
+    },
+    {
+      "index": 52,
+      "scene": "Level_02",
+      "prebuilt": null,
+      "one_star": "Level_02_contraption.txt",
+      "parts": 4,
+      "sandbag": 0
+    },
+    {
+      "index": 53,
+      "scene": "Level_03",
+      "prebuilt": null,
+      "one_star": "Level_03_contraption.txt",
+      "parts": 5,
+      "sandbag": 0
+    },
+    {
+      "index": 54,
+      "scene": "Level_04",
+      "prebuilt": null,
+      "one_star": "Level_04_contraption.txt",
+      "parts": 5,
+      "sandbag": 0
+    },
+    {
+      "index": 55,
+      "scene": "Level_06",
+      "prebuilt": null,
+      "one_star": "Level_06_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 56,
+      "scene": "Level_07",
+      "prebuilt": null,
+      "one_star": "Level_07_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 57,
+      "scene": "Level_08",
+      "prebuilt": null,
+      "one_star": "Level_08_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 58,
+      "scene": "Level_09",
+      "prebuilt": null,
+      "one_star": "Level_09_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 59,
+      "scene": "Level_10",
+      "prebuilt": null,
+      "one_star": "Level_10_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 60,
+      "scene": "Level_11",
+      "prebuilt": null,
+      "one_star": "Level_11_contraption.txt",
+      "parts": 7,
+      "sandbag": 1
+    },
+    {
+      "index": 61,
+      "scene": "Level_12",
+      "prebuilt": null,
+      "one_star": "Level_12_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 62,
+      "scene": "Level_13",
+      "prebuilt": null,
+      "one_star": "Level_13_contraption.txt",
+      "parts": 13,
+      "sandbag": 0
+    },
+    {
+      "index": 63,
+      "scene": "Level_16",
+      "prebuilt": null,
+      "one_star": "Level_16_contraption.txt",
+      "parts": 4,
+      "sandbag": 0
+    },
+    {
+      "index": 64,
+      "scene": "Level_19",
+      "prebuilt": null,
+      "one_star": "Level_19_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 65,
+      "scene": "Level_37",
+      "prebuilt": null,
+      "one_star": "Level_37_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 66,
+      "scene": "Level_38",
+      "prebuilt": null,
+      "one_star": "Level_38_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 67,
+      "scene": "Level_39",
+      "prebuilt": null,
+      "one_star": "Level_39_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 68,
+      "scene": "Level_40",
+      "prebuilt": null,
+      "one_star": "Level_40_contraption.txt",
+      "parts": 11,
+      "sandbag": 0
+    },
+    {
+      "index": 69,
+      "scene": "Level_41",
+      "prebuilt": null,
+      "one_star": "Level_41_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 70,
+      "scene": "Level_42",
+      "prebuilt": null,
+      "one_star": "Level_42_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 71,
+      "scene": "Level_44",
+      "prebuilt": null,
+      "one_star": "Level_44_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 72,
+      "scene": "Level_45",
+      "prebuilt": null,
+      "one_star": "Level_45_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 73,
+      "scene": "Level_46",
+      "prebuilt": null,
+      "one_star": "Level_46_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 74,
+      "scene": "Level_47",
+      "prebuilt": null,
+      "one_star": "Level_47_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 75,
+      "scene": "test01",
+      "prebuilt": null,
+      "one_star": "test01_contraption.txt",
+      "parts": 11,
+      "sandbag": 1
+    },
+    {
+      "index": 76,
+      "scene": "test03",
+      "prebuilt": null,
+      "one_star": "test03_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 77,
+      "scene": "test04",
+      "prebuilt": null,
+      "one_star": "test04_contraption.txt",
+      "parts": 10,
+      "sandbag": 2
+    },
+    {
+      "index": 78,
+      "scene": "test06",
+      "prebuilt": null,
+      "one_star": "test06_contraption.txt",
+      "parts": 11,
+      "sandbag": 1
+    },
+    {
+      "index": 79,
+      "scene": "test07",
+      "prebuilt": null,
+      "one_star": "test07_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 80,
+      "scene": "test08",
+      "prebuilt": null,
+      "one_star": "test08_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 81,
+      "scene": "test10",
+      "prebuilt": null,
+      "one_star": "test10_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 82,
+      "scene": "test14",
+      "prebuilt": null,
+      "one_star": "test14_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 83,
+      "scene": "test17",
+      "prebuilt": null,
+      "one_star": "test17_contraption.txt",
+      "parts": 12,
+      "sandbag": 1
+    },
+    {
+      "index": 84,
+      "scene": "test27",
+      "prebuilt": null,
+      "one_star": "test27_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 85,
+      "scene": "test48",
+      "prebuilt": null,
+      "one_star": "test48_contraption.txt",
+      "parts": 10,
+      "sandbag": 1
+    },
+    {
+      "index": 86,
+      "scene": "test49",
+      "prebuilt": null,
+      "one_star": "test49_contraption.txt",
+      "parts": 6,
+      "sandbag": 1
+    },
+    {
+      "index": 87,
+      "scene": "Level_43",
+      "prebuilt": null,
+      "one_star": "Level_43_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 88,
+      "scene": "Level_51",
+      "prebuilt": null,
+      "one_star": "Level_51_contraption.txt",
+      "parts": 11,
+      "sandbag": 0
+    },
+    {
+      "index": 89,
+      "scene": "Level_52",
+      "prebuilt": null,
+      "one_star": "Level_52_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 90,
+      "scene": "Level_53",
+      "prebuilt": null,
+      "one_star": "Level_53_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 91,
+      "scene": "Level_54",
+      "prebuilt": null,
+      "one_star": "Level_54_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 92,
+      "scene": "scenario_03",
+      "prebuilt": null,
+      "one_star": "scenario_03_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 93,
+      "scene": "scenario_11",
+      "prebuilt": null,
+      "one_star": "scenario_11_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 94,
+      "scene": "scenario_18",
+      "prebuilt": null,
+      "one_star": "scenario_18_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 95,
+      "scene": "scenario_20",
+      "prebuilt": null,
+      "one_star": "scenario_20_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 96,
+      "scene": "test20",
+      "prebuilt": null,
+      "one_star": "test20_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 97,
+      "scene": "test52",
+      "prebuilt": null,
+      "one_star": "test52_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 98,
+      "scene": "test54",
+      "prebuilt": null,
+      "one_star": "test54_contraption.txt",
+      "parts": 14,
+      "sandbag": 0
+    },
+    {
+      "index": 99,
+      "scene": "Level_23",
+      "prebuilt": null,
+      "one_star": "Level_23_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 100,
+      "scene": "Level_27",
+      "prebuilt": null,
+      "one_star": "Level_27_contraption.txt",
+      "parts": 13,
+      "sandbag": 0
+    },
+    {
+      "index": 101,
+      "scene": "Level_29",
+      "prebuilt": null,
+      "one_star": "Level_29_contraption.txt",
+      "parts": 14,
+      "sandbag": 0
+    },
+    {
+      "index": 102,
+      "scene": "Level_33",
+      "prebuilt": null,
+      "one_star": "Level_33_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 103,
+      "scene": "Level_34",
+      "prebuilt": null,
+      "one_star": "Level_34_contraption.txt",
+      "parts": 11,
+      "sandbag": 0
+    },
+    {
+      "index": 104,
+      "scene": "Level_35",
+      "prebuilt": null,
+      "one_star": "Level_35_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 105,
+      "scene": "Level_36",
+      "prebuilt": null,
+      "one_star": "Level_36_contraption.txt",
+      "parts": 9,
+      "sandbag": 1
+    },
+    {
+      "index": 106,
+      "scene": "Level_48",
+      "prebuilt": null,
+      "one_star": "Level_48_contraption.txt",
+      "parts": 11,
+      "sandbag": 0
+    },
+    {
+      "index": 107,
+      "scene": "test09",
+      "prebuilt": null,
+      "one_star": "test09_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 108,
+      "scene": "test12",
+      "prebuilt": null,
+      "one_star": "test12_contraption.txt",
+      "parts": 11,
+      "sandbag": 0
+    },
+    {
+      "index": 109,
+      "scene": "test16",
+      "prebuilt": null,
+      "one_star": "test16_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 110,
+      "scene": "test18",
+      "prebuilt": null,
+      "one_star": "test18_contraption.txt",
+      "parts": 15,
+      "sandbag": 1
+    },
+    {
+      "index": 111,
+      "scene": "test29",
+      "prebuilt": null,
+      "one_star": "test29_contraption.txt",
+      "parts": 6,
+      "sandbag": 0
+    },
+    {
+      "index": 112,
+      "scene": "test33",
+      "prebuilt": null,
+      "one_star": "test33_contraption.txt",
+      "parts": 7,
+      "sandbag": 0
+    },
+    {
+      "index": 113,
+      "scene": "test34",
+      "prebuilt": null,
+      "one_star": "test34_contraption.txt",
+      "parts": 10,
+      "sandbag": 0
+    },
+    {
+      "index": 114,
+      "scene": "test37",
+      "prebuilt": null,
+      "one_star": "test37_contraption.txt",
+      "parts": 17,
+      "sandbag": 0
+    },
+    {
+      "index": 115,
+      "scene": "test42",
+      "prebuilt": null,
+      "one_star": "test42_contraption.txt",
+      "parts": 9,
+      "sandbag": 0
+    },
+    {
+      "index": 116,
+      "scene": "test50",
+      "prebuilt": null,
+      "one_star": "test50_contraption.txt",
+      "parts": 15,
+      "sandbag": 0
+    },
+    {
+      "index": 117,
+      "scene": "test15",
+      "prebuilt": null,
+      "one_star": "test15_contraption.txt",
+      "parts": 8,
+      "sandbag": 0
+    },
+    {
+      "index": 118,
+      "scene": "test53",
+      "prebuilt": null,
+      "one_star": "test53_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    },
+    {
+      "index": 119,
+      "scene": "test59",
+      "prebuilt": null,
+      "one_star": "test59_contraption.txt",
+      "parts": 12,
+      "sandbag": 0
+    }
+  ]
+}

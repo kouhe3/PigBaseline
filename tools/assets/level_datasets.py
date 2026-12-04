@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Level -> contraption dataset mapping for 1.0 (authoritative, via AssetRipper export).
+"""Level -> contraption dataset mapping (authoritative, via AssetRipper export).
 
 The generated TypeTree does not match the 1.0 `LevelManager` layout, so reading
 `m_prebuiltContraption` / `m_oneStarContraption` straight from the assets is
@@ -7,13 +7,14 @@ unreliable (a raw PPtr scan matched the neighbouring level's dataset). The
 values therefore come from an AssetRipper export of the same oracle:
 
   AssetRipper.GUI.Free --headless --port 5599
-  curl -X POST :5599/LoadFolder -d path=<oracle/bp-1.0.0-pc>
-  curl -X POST :5599/Export/UnityProject -d path=<probe/ar/export>
+  curl -X POST :5599/LoadFolder -d path=<oracle/bp-1.1.0-pc>
+  curl -X POST :5599/Export/UnityProject -d path=<probe/ar11/export>
 
 The export stays in `probe/` (gitignored); the resulting table is the fixture.
 
 Run:
   python tools/assets/level_datasets.py --export probe/ar/export/ExportedProject/Assets --write-fixture
+  python tools/assets/level_datasets.py --oracle bp-1.1.0-pc --export probe/ar11/export/ExportedProject/Assets --write-fixture
   python tools/assets/level_datasets.py --check
   python tools/assets/level_datasets.py --json
 """
@@ -25,15 +26,27 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-level-datasets.json"
-UNITY = REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "mainData"
+FIXTURE_DIR = REPO / "tools" / "fixtures"
+REGISTRY = REPO / "tools" / "oracle" / "registry.json"
+DEFAULT_ORACLE = "bp-1.0.0-pc"
 GUID = re.compile(r"guid:\s*([0-9a-f]{32})")
 
 
-def scene_names():
+def oracle_main(oracle):
+    return REPO / "oracle" / oracle / "BadPiggies_Data" / "mainData"
+
+
+def fixture_for(oracle):
+    """bp-1.0.0-pc -> bp-1.0-level-datasets.json, bp-1.1.0-pc -> bp-1.1-..."""
+    version = json.loads(REGISTRY.read_text(encoding="utf-8"))[oracle]["version"]
+    short = version[:-2] if version.endswith(".0") else version
+    return FIXTURE_DIR / f"bp-{short}-level-datasets.json"
+
+
+def scene_names(main_data):
     import UnityPy
 
-    env = UnityPy.load(str(UNITY))
+    env = UnityPy.load(str(main_data))
     for obj in env.objects:
         if obj.type.name == "BuildSettings":
             return obj.read_typetree().get("levels", [])
@@ -64,11 +77,11 @@ def parts_of(path):
     return total, sandbag
 
 
-def build(export_assets):
+def build(export_assets, oracle):
     assets = Path(export_assets)
     text_assets = assets / "TextAsset"
     names = guid_map(text_assets)
-    index_of = {Path(scene).stem: index for index, scene in enumerate(scene_names())}
+    index_of = {Path(scene).stem: index for index, scene in enumerate(scene_names(oracle_main(oracle)))}
 
     levels = []
     for scene in sorted(assets.glob("Scenes/**/*.unity")):
@@ -93,7 +106,7 @@ def build(export_assets):
         levels.append(entry)
     levels.sort(key=lambda item: (item["index"] is None, item["index"]))
     return {
-        "source": "AssetRipper 2.0.0 export of oracle/bp-1.0.0-pc (ExportedProject/Assets/Scenes + TextAsset)",
+        "source": f"AssetRipper 2.0.0 export of oracle/{oracle} (ExportedProject/Assets/Scenes + TextAsset)",
         "levels": levels,
     }
 
@@ -101,30 +114,33 @@ def build(export_assets):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--export", help="ExportedProject/Assets from an AssetRipper export")
-    parser.add_argument("--fixture", type=Path, default=FIXTURE)
+    parser.add_argument("--oracle", default=DEFAULT_ORACLE, help="oracle id under oracle/")
+    parser.add_argument("--fixture", type=Path, help="fixture path (default: bp-<version>-level-datasets.json)")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
+    fixture = args.fixture or fixture_for(args.oracle)
+
     if args.export:
-        actual = build(args.export)
+        actual = build(args.export, args.oracle)
         if args.write_fixture:
-            args.fixture.write_text(
+            fixture.write_text(
                 json.dumps(actual, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
             )
-            print(f"WROTE {args.fixture}")
+            print(f"WROTE {fixture}")
         if args.json:
             print(json.dumps(actual, ensure_ascii=False, indent=2))
         if args.check:
-            expected = json.loads(args.fixture.read_text(encoding="utf-8"))
+            expected = json.loads(fixture.read_text(encoding="utf-8"))
             if actual != expected:
                 print("FAIL level dataset mismatch")
                 return 1
             print(f"PASS level datasets ({len(actual['levels'])} levels)")
         return 0
 
-    expected = json.loads(args.fixture.read_text(encoding="utf-8"))
+    expected = json.loads(fixture.read_text(encoding="utf-8"))
     if args.json:
         print(json.dumps(expected, ensure_ascii=False, indent=2))
     if args.check:
