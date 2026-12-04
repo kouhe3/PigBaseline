@@ -24,6 +24,18 @@ namespace PigPatch
             ("Contraption", "StartContraption", "Dump"),
         };
 
+        // Initialization snapshots: the power factor is computed here, before every
+        // component value is final, so log the inputs at the moment each part uses them.
+        private static readonly (string Type, string Method, string Hook)[] OptionalHooks =
+        {
+            ("MotorWheel", "InitializeEngine", "Initialize"),
+            ("FanPropeller", "InitializeEngine", "Initialize"),
+            ("JetEngine", "InitializeEngine", "Initialize"),
+            ("PoweredUmbrella", "InitializeEngine", "Initialize"),
+            ("Umbrella", "InitializeEngine", "Initialize"),
+            ("Bellows", "InitializeEngine", "Initialize"),
+        };
+
         private static int Main(string[] args)
         {
             if (args.Length != 2)
@@ -63,6 +75,14 @@ namespace PigPatch
                 return 2;
             }
             foreach ((string _, string _, string hookName) in Hooks)
+            {
+                if (!hooks.ContainsKey(hookName))
+                {
+                    Console.Error.WriteLine($"{probeAssembly}: PigProbe.{hookName} missing");
+                    return 2;
+                }
+            }
+            foreach ((string _, string _, string hookName) in OptionalHooks)
             {
                 if (!hooks.ContainsKey(hookName))
                 {
@@ -134,6 +154,25 @@ namespace PigPatch
                 }
                 InsertExitHook(method, Import(hookName));
                 Console.WriteLine($"patched {typeName}::{methodName} exit -> PigProbe.{hookName}");
+                patched++;
+            }
+
+            foreach ((string typeName, string methodName, string hookName) in OptionalHooks)
+            {
+                TypeDefinition type = FindType(module, typeName);
+                MethodDefinition method = type == null ? null : FindMethod(type, methodName);
+                if (method == null || !method.HasBody)
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} (not in this build)");
+                    continue;
+                }
+                if (AlreadyHooked(method, hookName))
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} (already hooked)");
+                    continue;
+                }
+                InsertHook(method, Import(hookName));
+                Console.WriteLine($"patched {typeName}::{methodName} -> PigProbe.{hookName}");
                 patched++;
             }
 

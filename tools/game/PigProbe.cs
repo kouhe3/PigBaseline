@@ -42,6 +42,11 @@ public static class PigProbe
     static bool datasetFailed;
     static UnityEngine.Object controllerPrefab;
     static int seed = 12345;
+    static int captureFps;
+    static int targetFps;
+    static bool timePolicyLogged;
+    static bool isolate;
+    static int waitFrame;
     static int traceTicks;
     static int driveStep;
     static bool driveApplied;
@@ -155,6 +160,7 @@ public static class PigProbe
     {
         Write("START parts=" + Snapshot(contraption).Length + " frame=" + Time.frameCount);
         ReadConfig();
+        ApplyTimePolicy();
     }
 
     public static void Dump(object contraption)
@@ -240,6 +246,22 @@ public static class PigProbe
                 {
                     int.TryParse(line.Substring(5), out seed);
                 }
+                else if (line.StartsWith("fps=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(4), out captureFps);
+                }
+                else if (line.StartsWith("target=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(7), out targetFps);
+                }
+                else if (line.StartsWith("isolate=", StringComparison.Ordinal))
+                {
+                    isolate = line.Substring(8).Trim() != "0";
+                }
+                else if (line.StartsWith("wait=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(5), out waitFrame);
+                }
                 else if (line.StartsWith("trace=", StringComparison.Ordinal))
                 {
                     int.TryParse(line.Substring(6), out traceTicks);
@@ -270,6 +292,31 @@ public static class PigProbe
         catch (Exception error)
         {
             Write("DRIVE config error " + error.Message);
+        }
+    }
+
+    static void ApplyTimePolicy()
+    {
+        if (captureFps <= 0 && targetFps <= 0)
+        {
+            return;
+        }
+        try
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = targetFps > 0 ? targetFps : captureFps;
+            Time.captureFramerate = captureFps > 0 ? captureFps : 0;
+            if (!timePolicyLogged)
+            {
+                timePolicyLogged = true;
+                Write("TIME capture=" + Time.captureFramerate + " target=" + Application.targetFrameRate
+                    + " vsync=" + QualitySettings.vSyncCount + " dt=" + F(Time.deltaTime)
+                    + " fixed_dt=" + F(Time.fixedDeltaTime));
+            }
+        }
+        catch (Exception error)
+        {
+            Write("TIME ERR " + error.GetType().Name + " " + error.Message);
         }
     }
 
@@ -343,6 +390,8 @@ public static class PigProbe
             if (!driverCreated)
             {
                 driverCreated = true;
+                ReadConfig();
+                ApplyTimePolicy();
                 GameObject host = new GameObject("PigDriver");
                 UnityEngine.Object.DontDestroyOnLoad(host);
                 host.AddComponent(typeof(PigDriver));
@@ -710,6 +759,178 @@ public static class PigProbe
         }
     }
 
+    static void AppendValue(StringBuilder line, string name, object value)
+    {
+        if (value == null)
+        {
+            return;
+        }
+        line.Append(' ').Append(name).Append('=');
+        if (value is float)
+        {
+            line.Append(F((float)value));
+        }
+        else if (value is bool)
+        {
+            line.Append((bool)value ? '1' : '0');
+        }
+        else
+        {
+            line.Append(Convert.ToString(value, CultureInfo.InvariantCulture));
+        }
+    }
+
+    static void LogPowerParts(object contraption)
+    {
+        try
+        {
+            IList parts = Get(contraption, "Parts") as IList;
+            if (parts == null)
+            {
+                return;
+            }
+            IList components = Get(contraption, "m_connectedComponents") as IList;
+            if (components != null)
+            {
+                for (int c = 0; c < components.Count; c++)
+                {
+                    StringBuilder power = new StringBuilder();
+                    power.Append("COMPONENT c").Append(c);
+                    AppendValue(power, "enginePower", Get(components[c], "enginePower"));
+                    AppendValue(power, "powerConsumption", Get(components[c], "powerConsumption"));
+                    Write(power.ToString());
+                }
+            }
+            for (int i = 0; i < parts.Count; i++)
+            {
+                Component part = parts[i] as Component;
+                if (part == null)
+                {
+                    continue;
+                }
+                StringBuilder line = new StringBuilder();
+                line.Append("POWER p").Append(i).Append(' ').Append(part.GetType().Name).Append(' ').Append(part.name);
+                AppendValue(line, "id", part.GetInstanceID());
+                Rigidbody body = part.rigidbody;
+                if (body != null)
+                {
+                    AppendValue(line, "m", body.mass);
+                }
+                AppendValue(line, "m_force", Get(part, "m_force"));
+                AppendValue(line, "m_boostForce", Get(part, "m_boostForce"));
+                AppendValue(line, "m_maximumSpeed", Get(part, "m_maximumSpeed"));
+                AppendValue(line, "m_defaultSpeed", Get(part, "m_defaultSpeed"));
+                AppendValue(line, "m_forceDirection", Get(part, "m_forceDirection"));
+                AppendValue(line, "m_powerConsumption", Get(part, "m_powerConsumption"));
+                AppendValue(line, "m_enginePower", Get(part, "m_enginePower"));
+                AppendValue(line, "m_maximumForce", Get(part, "m_maximumForce"));
+                AppendValue(line, "powerFactor", Get(part, "powerFactor"));
+                AppendValue(line, "cc", Get(part, "ConnectedComponent"));
+                Write(line.ToString());
+            }
+        }
+        catch (Exception error)
+        {
+            Write("POWER ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    public static void Initialize(object part)
+    {
+        try
+        {
+            Component component = part as Component;
+            if (component == null)
+            {
+                return;
+            }
+            object contraption = Get(component, "contraption");
+            int index = -1;
+            IList parts = contraption == null ? null : Get(contraption, "Parts") as IList;
+            if (parts != null)
+            {
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    if (SameObject(parts[i] as Component, component))
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+            }
+            object connected = Get(component, "ConnectedComponent");
+            int cc = connected is int ? (int)connected : -1;
+            StringBuilder line = new StringBuilder();
+            line.Append("INIT p").Append(index).Append(' ').Append(component.GetType().Name).Append(' ').Append(component.name);
+            AppendValue(line, "id", component.GetInstanceID());
+            AppendValue(line, "m_force", Get(component, "m_force"));
+            AppendValue(line, "m_boostForce", Get(component, "m_boostForce"));
+            AppendValue(line, "m_defaultSpeed", Get(component, "m_defaultSpeed"));
+            AppendValue(line, "m_powerConsumption", Get(component, "m_powerConsumption"));
+            AppendValue(line, "cc", connected);
+            IList components = contraption == null ? null : Get(contraption, "m_connectedComponents") as IList;
+            if (components != null && cc >= 0 && cc < components.Count)
+            {
+                AppendValue(line, "enginePower", Get(components[cc], "enginePower"));
+                AppendValue(line, "powerConsumption", Get(components[cc], "powerConsumption"));
+            }
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("INIT ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static bool SameObject(UnityEngine.Object left, UnityEngine.Object right)
+    {
+        return left != null && right != null && left.GetInstanceID() == right.GetInstanceID();
+    }
+
+    static void DestroyOtherContraptions(object keep)
+    {
+        try
+        {
+            Type type = GameType("Contraption");
+            if (type == null)
+            {
+                return;
+            }
+            Component keepComponent = keep as Component;
+            UnityEngine.Object[] found = UnityEngine.Object.FindObjectsOfType(type);
+            for (int i = 0; i < found.Length; i++)
+            {
+                Component current = found[i] as Component;
+                if (current == null || SameObject(current, keepComponent))
+                {
+                    continue;
+                }
+                IList parts = Get(current, "Parts") as IList;
+                int destroyed = 0;
+                if (parts != null)
+                {
+                    for (int p = 0; p < parts.Count; p++)
+                    {
+                        Component part = parts[p] as Component;
+                        if (part == null)
+                        {
+                            continue;
+                        }
+                        part.gameObject.active = false;
+                        UnityEngine.Object.Destroy(part.gameObject);
+                        destroyed++;
+                    }
+                }
+                Write("ISOLATE destroy " + current.name + " parts=" + destroyed);
+                UnityEngine.Object.Destroy(current.gameObject);
+            }
+        }
+        catch (Exception error)
+        {
+            Write("ISOLATE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
     static void DumpCanonical(object contraption)
     {
         IList parts = Get(contraption, "Parts") as IList;
@@ -718,6 +939,7 @@ public static class PigProbe
             Write("DUMP no Parts");
             return;
         }
+        LogPowerParts(contraption);
         Dictionary<Rigidbody, string> bodyIds = new Dictionary<Rigidbody, string>();
         for (int i = 0; i < parts.Count; i++)
         {
@@ -977,12 +1199,20 @@ public static class PigProbe
             impulseApplied = false;
             traceContraption = contraption;
             lastFixedTime = -1f;
+            ApplyTimePolicy();
+            LogPowerParts(contraption);
             traceStartTime = Time.fixedTime;
             traceBuffer = new StringBuilder(1 << 16);
             traceBuffer.Append("{\"meta\":{\"unity\":");
             Str(traceBuffer, Application.unityVersion);
             traceBuffer.Append(",\"seed\":").Append(seed.ToString(CultureInfo.InvariantCulture));
             traceBuffer.Append(",\"ticks\":").Append(traceTicks.ToString(CultureInfo.InvariantCulture));
+            traceBuffer.Append(",\"capture\":").Append(Time.captureFramerate);
+            traceBuffer.Append(",\"target\":").Append(Application.targetFrameRate);
+            traceBuffer.Append(",\"fixed_dt\":").Append(F(Time.fixedDeltaTime));
+            traceBuffer.Append(",\"drive\":").Append(driveStep);
+            traceBuffer.Append(",\"impulse\":").Append(impulseStep);
+            traceBuffer.Append(",\"isolate\":").Append(isolate ? 1 : 0);
             traceBuffer.Append("},\"samples\":[");
         }
     }
@@ -1079,7 +1309,9 @@ public static class PigProbe
             if (driveStep > 0 && !driveApplied && traceSamples >= driveStep)
             {
                 driveApplied = true;
+                Write("DRIVE activate at sample=" + traceSamples + " t=" + F(relative));
                 InvokeContraption("ActivateAllPoweredParts");
+                LogPowerParts(traceContraption);
             }
             if (impulseStep > 0 && !impulseApplied && traceSamples >= impulseStep)
             {
@@ -1106,6 +1338,16 @@ public static class PigProbe
     {
         try
         {
+            if (isolate && traceContraption != null)
+            {
+                Component self = contraption as Component;
+                Component keep = traceContraption as Component;
+                if (self != null && keep != null && !SameObject(self, keep))
+                {
+                    DestroyOtherContraptions(keep);
+                    return;
+                }
+            }
             if (controllerPrefab == null)
             {
                 Type managerType = GameType("MenuContraptionManager");
@@ -1121,8 +1363,12 @@ public static class PigProbe
             }
             if (datasetName != null && !datasetStarted)
             {
-                if (!datasetFailed && controllerPrefab != null)
+                if (!datasetFailed && controllerPrefab != null && Time.frameCount >= waitFrame)
                 {
+                    if (isolate)
+                    {
+                        DestroyOtherContraptions(null);
+                    }
                     StartDatasetContraption();
                 }
                 return;

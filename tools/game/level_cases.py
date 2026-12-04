@@ -4,9 +4,13 @@
 The player must be a probe copy with PigProbe.dll and a patched Assembly-CSharp.dll
 (menu-controller build path + StartContraption exit hook).
 
-For each level the script writes pigdrive.txt (`load=<buildIndex>`, `dump=1`,
-`seed=<seed>`, optional `trace=<steps>`), restores a clean Progress.dat, runs the player headless for a
-bounded time, and copies `canonical.json` to the output directory.
+For each case the script writes pigdrive.txt (`load=<buildIndex>` or `dataset=<name>`, `dump=1`,
+`seed=<seed>`, optional `trace=<steps>`, `drive=<step>`, `impulse=<step,body,fx,fy,fz>`), restores a
+clean Progress.dat, runs the player headless for a bounded time, and copies `canonical.json` to the
+output directory.
+
+A powered-part drive is only reproducible when the frame delta is pinned (`--fps`), the other
+contraptions are removed (`--isolate`) and the build starts on a fixed frame (`--wait`); see F84.
 
 Run:
   python tools/game/level_cases.py --exe probe/game11/BadPiggies.exe --indices 60,75,110
@@ -50,6 +54,10 @@ def main():
     parser.add_argument("--trace", type=int, default=0, help="fixed steps to record after the dump")
     parser.add_argument("--drive", type=int, default=0, help="turn powered parts on at this fixed step")
     parser.add_argument("--impulse", default="", help="step,body,fx,fy,fz applied at that fixed step")
+    parser.add_argument("--fps", type=int, default=0, help="pin the frame delta with Time.captureFramerate")
+    parser.add_argument("--target", type=int, default=0, help="Application.targetFrameRate (0 = follow --fps)")
+    parser.add_argument("--isolate", action="store_true", help="destroy other contraptions before a dataset trace")
+    parser.add_argument("--wait", type=int, default=0, help="start the dataset case only at this frame")
     parser.add_argument("--clean-save", help="Progress.dat to restore before each run")
     parser.add_argument("--save-name", default="Bad Piggies", help="LocalLow/Rovio/<save-name>")
     args = parser.parse_args()
@@ -84,6 +92,14 @@ def main():
             lines.append(f"drive={args.drive}")
         if args.impulse:
             lines.append(f"impulse={args.impulse}")
+        if args.fps > 0:
+            lines.append(f"fps={args.fps}")
+        if args.target > 0:
+            lines.append(f"target={args.target}")
+        if args.isolate:
+            lines.append("isolate=1")
+        if args.wait > 0:
+            lines.append(f"wait={args.wait}")
         config.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         if canonical.exists():
             canonical.unlink()
