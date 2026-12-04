@@ -1,0 +1,15 @@
+{
+  "note": "Counts recorded by `python tools/suite.py --write` from the 1.1.0 probe player; the same numbers are quoted by F80/F83. Regenerate after a deliberate content change.",
+  "counts": {
+    "load-ds-driving": {
+      "bodies": 20,
+      "colliders": 30,
+      "joints": 21
+    },
+    "load-lvl60": {
+      "bodies": 9,
+      "colliders": 9,
+      "joints": 9
+    }
+  }
+}

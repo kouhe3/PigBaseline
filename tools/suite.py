@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""Run the PigBaseline suite: the static instruments, then the 1.1 game cases.
+
+Static gates are the documented checks (docs/agents/face-spaghetti.md). Game cases
+launch the patched probe player (probe/game11), so they kill a leftover player first
+and restore a clean Progress.dat before every run; the newest probe/backup/*/Progress.dat
+is used unless --clean-save is given.
+
+Run:
+  python tools/suite.py                    # static + game
+  python tools/suite.py --only static      # gates only, no game launch
+  python tools/suite.py --only game --case drive-pinned
+  python tools/suite.py --write            # re-record the load-case counts
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+PROBE = REPO / "probe"
+PLAYER = PROBE / "game11" / "BadPiggies.exe"
+PROBE_LOG = PROBE / "game11" / "pigprobe.log"
+OUT = PROBE / "out" / "suite"
+EXPECTATIONS = REPO / "tools" / "fixtures" / "suite-expectations.json"
+APPEND_ONLY = Path.home() / ".omp" / "agent" / "skills" / "face-spaghetti" / "scripts" / "append-only-check.sh"
+
+PY = sys.executable
+UNITYPY = ["uv", "run", "--no-project", "--with", "UnityPy"]
+
+STATIC = [
+    ("suite-selftest", [PY, "tools/suite.py", "--selftest"]),
+    ("assets-levels", [PY, "tools/assets/level_datasets.py", "--check"]),
+    ("assets-levels-1.1", UNITYPY + ["python", "tools/assets/level_datasets.py", "--oracle", "bp-1.1.0-pc", "--check"]),
+    ("oracle-verify", [PY, "tools/oracle/verify.py", "--all"]),
+    ("il-dump", [PY, "tools/il/ilcode.py", "--selftest"]),
+    ("il-time-step", [PY, "tools/il/time_step.py", "--check", "--selftest"]),
+    ("il-lifecycle", [PY, "tools/il/lifecycle.py", "--check", "--selftest"]),
+    ("il-body-defaults", [PY, "tools/il/body_defaults.py", "--check", "--selftest"]),
+    ("il-forces", [PY, "tools/il/forces.py", "--check", "--selftest"]),
+    ("il-rope-spring", UNITYPY + ["python", "tools/il/rope_spring.py", "--check", "--selftest"]),
+    ("assets-globals", UNITYPY + ["python", "tools/assets/globals.py", "--check"]),
+    ("assets-gamedata", UNITYPY + ["python", "tools/assets/gamedata.py", "--check"]),
+    ("assets-parts", UNITYPY + ["--with", "TypeTreeGeneratorAPI", "python", "tools/assets/parts.py", "--check"]),
+    ("assets-datasets", UNITYPY + ["python", "tools/assets/datasets.py"]),
+    ("bench-compare", [PY, "tools/bench/compare.py", "--selftest"]),
+    ("bench-compare-trace", [PY, "tools/bench/compare_trace.py", "--selftest"]),
+    ("bench-validate", [PY, "tools/bench/validate.py", "--selftest"]),
+    ("game-power-check", [PY, "tools/game/power_check.py", "--selftest"]),
+]
+
+GAME = [
+    {"name": "load-lvl60", "kind": "load", "args": ["--indices", "60"], "tag": "lvl60"},
+    {
+        "name": "load-ds-driving",
+        "kind": "load",
+        "args": ["--dataset", "Driving_2xEEngine_Umbrella"],
+        "tag": "ds-Driving_2xEEngine_Umbrella",
+    },
+    {
+        "name": "drive-pinned",
+        "kind": "determinism",
+        "expect": "PASS",
+        "args": [
+            "--dataset", "Driving_2xEEngine_Umbrella",
+            "--trace", "150", "--drive", "10", "--isolate", "--wait", "400",
+            "--fps", "50", "--target", "200",
+        ],
+        "tag": "ds-Driving_2xEEngine_Umbrella",
+    },
+    {
+        "name": "drive-unpinned",
+        "kind": "determinism",
+        "expect": "FAIL",
+        "args": [
+            "--dataset", "Driving_2xEEngine_Umbrella",
+            "--trace", "150", "--drive", "10", "--isolate", "--wait", "400",
+        ],
+        "tag": "ds-Driving_2xEEngine_Umbrella",
+    },
+]
+
+COUNTS = ("bodies", "colliders", "joints")
+
+SELFTEST_DOC = {
+    "meta": {"unity": "3.5.6f4"},
+    "globals": {
+        "fixed_dt": 0.02, "max_dt": 0.05, "time_scale": 1.0, "gravity": [0, -9.81, 0],
+        "solver_iterations": 6, "sleep_velocity": 0.01, "sleep_angular_velocity": 0.01,
+        "max_angular_velocity": 7.0, "min_penetration": 0.001, "bounce_threshold": 2.0,
+    },
+    "bodies": [{
+        "id": "p0", "name": "Part_Frame", "type": "Frame", "part_type": "WoodenFrame", "layer": 0,
+        "rb": True, "mass": 0.5, "drag": 0.2, "angular_drag": 0.05, "constraints": 56,
+        "kinematic": False, "interpolation": 0,
+        "pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0],
+    }],
+    "colliders": [],
+    "materials": {},
+    "joints": [],
+    "contraption": {"parts": ["p0"], "connections": []},
+    "events": [],
+    "trace": [],
+}
+
+
+def selftest():
+    """Prove the suite's verdict plumbing: a valid document passes, a broken one fails."""
+    import tempfile
+
+    failures = 0
+
+    def expect(label, code, want):
+        nonlocal failures
+        ok = (code == 0) == (want == 0)
+        print(f"SELFTEST {label}: {'ok' if ok else 'MISMATCH'} (rc={code})")
+        failures += 0 if ok else 1
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        doc = root / "canonical.json"
+        doc.write_text(json.dumps(SELFTEST_DOC), encoding="utf-8")
+        expect("valid canonical", run([PY, "tools/bench/validate.py", str(doc)], 60)[0], 0)
+        broken = json.loads(json.dumps(SELFTEST_DOC))
+        del broken["globals"]["fixed_dt"]
+        doc.write_text(json.dumps(broken), encoding="utf-8")
+        expect("canonical without fixed_dt", run([PY, "tools/bench/validate.py", str(doc)], 60)[0], 1)
+
+        sample = {"t": 0.02, "frame": 1, "bodies": [{"id": "p0", "alive": True, "pos": [0.0, 0.0, 0.0],
+                                                    "rot": [0.0, 0.0, 0.0, 1.0], "vel": [0.0, 0.0, 0.0],
+                                                    "ang": [0.0, 0.0, 0.0]}]}
+        left, right = root / "left.trace.json", root / "right.trace.json"
+        left.write_text(json.dumps({"meta": {}, "samples": [sample]}), encoding="utf-8")
+        right.write_text(json.dumps({"meta": {}, "samples": [sample]}), encoding="utf-8")
+        expect("identical traces", run([PY, "tools/bench/compare_trace.py", str(left), str(right)], 60)[0], 0)
+        moved = json.loads(json.dumps(sample))
+        moved["bodies"][0]["pos"] = [0.5, 0.0, 0.0]
+        right.write_text(json.dumps({"meta": {}, "samples": [moved]}), encoding="utf-8")
+        expect("moved trace", run([PY, "tools/bench/compare_trace.py", str(left), str(right)], 60)[0], 1)
+
+    print("SELFTEST OK" if not failures else "SELFTEST FAIL")
+    return 1 if failures else 0
+
+
+def run(command, timeout, cwd=REPO):
+    try:
+        result = subprocess.run(
+            [str(part) for part in command],
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return 124, "timeout"
+    output = (result.stdout + result.stderr).strip()
+    return result.returncode, output
+
+
+def clean_save(explicit):
+    if explicit:
+        return Path(explicit)
+    candidates = sorted((PROBE / "backup").glob("*/Progress.dat"), key=lambda path: path.stat().st_mtime)
+    return candidates[-1] if candidates else None
+
+
+def kill_player():
+    subprocess.run(["taskkill", "/F", "/IM", "BadPiggies.exe"], capture_output=True)
+
+
+def bash_exe():
+    for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
+        if not root:
+            continue
+        candidate = Path(root) / "Git" / "bin" / "bash.exe"
+        if candidate.exists():
+            return candidate
+    found = shutil.which("bash")
+    return Path(found) if found else None
+
+
+def case_command(spec, out_dir, save):
+    command = [
+        PY, "tools/game/level_cases.py",
+        "--exe", str(PLAYER),
+        "--out", str(out_dir),
+        "--seconds", str(spec.get("seconds", 25)),
+    ]
+    if save is not None:
+        command += ["--clean-save", str(save)]
+    return command + spec["args"]
+
+
+def counts(doc_path):
+    document = json.loads(Path(doc_path).read_text(encoding="utf-8"))
+    return {key: len(document.get(key) or []) for key in COUNTS}
+
+
+def game_load(spec, save, expected, write):
+    out_dir = OUT / spec["name"]
+    code, output = run(case_command(spec, out_dir, save), 180)
+    if code != 0:
+        return False, f"runner rc={code}: {output.splitlines()[-1] if output else ''}"
+    doc = out_dir / f"{spec['tag']}.json"
+    if not doc.exists():
+        return False, "no canonical.json"
+    code, output = run([PY, "tools/bench/validate.py", str(doc)], 60)
+    if code != 0:
+        return False, "validate: " + output.splitlines()[0]
+    actual = counts(doc)
+    detail = " ".join(f"{key}={actual[key]}" for key in COUNTS)
+    if write:
+        expected[spec["name"]] = actual
+        return True, detail + " (recorded)"
+    want = expected.get(spec["name"])
+    if not want:
+        return False, "no expectation (run --write)"
+    drift = [f"{key} {actual[key]}!={want[key]}" for key in COUNTS if key in want and actual[key] != want[key]]
+    if drift:
+        return False, "; ".join(drift)
+    return True, detail
+
+
+def game_determinism(spec, save):
+    traces = []
+    for run_name in ("a", "b"):
+        out_dir = OUT / spec["name"] / run_name
+        code, output = run(case_command(spec, out_dir, save), 180)
+        if code != 0:
+            return False, f"runner rc={code}: {output.splitlines()[-1] if output else ''}"
+        trace = out_dir / f"{spec['tag']}.trace.json"
+        if not trace.exists():
+            return False, "no trace.json"
+        traces.append(trace)
+    code, output = run([PY, "tools/bench/compare_trace.py", traces[0], traces[1]], 120)
+    verdict = {0: "PASS", 2: "UNMEASURED"}.get(code, "FAIL")
+    detail = output.splitlines()[0] if output else verdict
+    if verdict != spec["expect"]:
+        return False, f"expected {spec['expect']}, got {verdict} ({detail})"
+    return True, verdict
+
+
+def game_power():
+    if not PROBE_LOG.exists():
+        return False, "no pigprobe.log (run drive-pinned first)"
+    code, output = run([PY, "tools/game/power_check.py", str(PROBE_LOG)], 60)
+    return code == 0, output.splitlines()[0] if output else ""
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", choices=("static", "game"), help="run one half only")
+    parser.add_argument("--case", help="run a single case by name")
+    parser.add_argument("--clean-save", help="Progress.dat to restore before each game run")
+    parser.add_argument("--write", action="store_true", help="re-record the load-case counts")
+    parser.add_argument("--selftest", action="store_true", help="prove the verdict plumbing without the game")
+    parser.add_argument("--json", help="write the report here")
+    args = parser.parse_args()
+
+    if args.selftest:
+        return selftest()
+
+    expected = {}
+    if EXPECTATIONS.exists():
+        expected = json.loads(EXPECTATIONS.read_text(encoding="utf-8")).get("counts", {})
+
+    results = []
+    if args.only != "game":
+        for name, command in STATIC:
+            if args.case and args.case != name:
+                continue
+            start = time.time()
+            code, output = run(command, 300)
+            results.append((name, "PASS" if code == 0 else "FAIL", output.splitlines()[-1] if output else "", time.time() - start))
+        if not args.case or args.case == "append-only":
+            shell = bash_exe()
+            if shell is None or not APPEND_ONLY.exists():
+                results.append(("append-only", "SKIP", "Git Bash or append-only-check.sh not found", 0.0))
+            else:
+                start = time.time()
+                code, output = run([shell, APPEND_ONLY, "--worktree"], 60)
+                results.append(("append-only", "PASS" if code == 0 else "FAIL", output.splitlines()[-1] if output else "", time.time() - start))
+
+    if args.only != "static" and (args.case is None or args.case in {spec["name"] for spec in GAME} or args.case == "power-chain"):
+        if not PLAYER.exists():
+            results.append(("game", "SKIP", f"missing {PLAYER}", 0.0))
+        else:
+            save = clean_save(args.clean_save)
+            for spec in GAME:
+                if args.case and args.case != spec["name"]:
+                    continue
+                start = time.time()
+                kill_player()
+                if spec["kind"] == "load":
+                    ok, detail = game_load(spec, save, expected, args.write)
+                else:
+                    ok, detail = game_determinism(spec, save)
+                results.append((spec["name"], "PASS" if ok else "FAIL", detail, time.time() - start))
+            if args.case in (None, "power-chain"):
+                start = time.time()
+                ok, detail = game_power()
+                results.append(("power-chain", "PASS" if ok else "FAIL", detail, time.time() - start))
+
+    if args.write:
+        payload = {
+            "note": "Counts recorded by `python tools/suite.py --write` from the 1.1.0 probe player; "
+                    "the same numbers are quoted by F80/F83. Regenerate after a deliberate content change.",
+            "counts": dict(sorted(expected.items())),
+        }
+        EXPECTATIONS.parent.mkdir(parents=True, exist_ok=True)
+        EXPECTATIONS.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"wrote {EXPECTATIONS}")
+
+    failed = [row for row in results if row[1] == "FAIL"]
+    skipped = [row for row in results if row[1] == "SKIP"]
+    for name, status, detail, seconds in results:
+        print(f"{status}  {name:<24} {seconds:6.1f}s  {detail}")
+    print(f"\n{len(results) - len(failed) - len(skipped)} passed, {len(failed)} failed, {len(skipped)} skipped")
+    if args.json:
+        report = Path(args.json)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(
+            json.dumps([{"name": n, "status": s, "detail": d, "seconds": round(t, 2)} for n, s, d, t in results],
+                       ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8", newline="\n",
+        )
+    if failed:
+        return 1
+    return 3 if skipped else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
