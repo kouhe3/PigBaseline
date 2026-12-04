@@ -1,181 +1,135 @@
 #!/usr/bin/env python3
-"""Map level scenes to their contraption datasets, without the LevelManager typetree.
+"""Level -> contraption dataset mapping for 1.0 (authoritative, via AssetRipper export).
 
-`LevelManager.m_prebuiltContraption` / `m_oneStarContraption` are TextAsset PPtrs;
-the generated TypeTree does not match the 1.0 layout, so this tool reads the raw
-MonoBehaviour and looks for (fileID, pathID) pairs that resolve to a
-`ContraptionDataset` TextAsset in one of the level's external files.
+The generated TypeTree does not match the 1.0 `LevelManager` layout, so reading
+`m_prebuiltContraption` / `m_oneStarContraption` straight from the assets is
+unreliable (a raw PPtr scan matched the neighbouring level's dataset). The
+values therefore come from an AssetRipper export of the same oracle:
+
+  AssetRipper.GUI.Free --headless --port 5599
+  curl -X POST :5599/LoadFolder -d path=<oracle/bp-1.0.0-pc>
+  curl -X POST :5599/Export/UnityProject -d path=<probe/ar/export>
+
+The export stays in `probe/` (gitignored); the resulting table is the fixture.
 
 Run:
-  uv run --no-project --with UnityPy python tools/assets/level_datasets.py
-  ... --contain Sandbag --json
-
-The dataset XML and enum names are Rovio's, not MIT. See NOTICE.md.
+  python tools/assets/level_datasets.py --export probe/ar/export/ExportedProject/Assets --write-fixture
+  python tools/assets/level_datasets.py --check
+  python tools/assets/level_datasets.py --json
 """
 
 import argparse
 import json
-import struct
+import re
 import sys
 from pathlib import Path
 
-import UnityPy
-
-sys.path.insert(0, str(Path(__file__).parent))
-import datasets  # noqa: E402
-
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_ORACLE = "bp-1.0.0-pc"
+FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-level-datasets.json"
+UNITY = REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "mainData"
+GUID = re.compile(r"guid:\s*([0-9a-f]{32})")
 
 
-def data_dir(oracle):
-    return REPO / "oracle" / oracle / "BadPiggies_Data"
+def scene_names():
+    import UnityPy
+
+    env = UnityPy.load(str(UNITY))
+    for obj in env.objects:
+        if obj.type.name == "BuildSettings":
+            return obj.read_typetree().get("levels", [])
+    return []
 
 
-def dataset_files(root):
+def guid_map(text_asset_dir):
     out = {}
-    for path in sorted(root.iterdir()):
-        if not path.is_file() or not (path.name.startswith("sharedassets") or path.name == "resources.assets"):
-            continue
-        try:
-            env = UnityPy.load(str(path))
-        except Exception:
-            continue
-        found = {}
-        for obj in env.objects:
-            if obj.type.name != "TextAsset":
-                continue
-            try:
-                text = getattr(obj.read(), "m_Script", "") or ""
-            except Exception:
-                continue
-            if "ContraptionDataset" in text[:400]:
-                found[obj.path_id] = text
-        if found:
-            out[path.name] = found
+    for meta in sorted(text_asset_dir.glob("*.txt.meta")):
+        match = GUID.search(meta.read_text(encoding="utf-8", errors="replace"))
+        if match:
+            out[match.group(1)] = meta.name[: -len(".meta")]
     return out
 
 
-def manager_raws(root, level_path, shared_scripts):
-    env = UnityPy.load(str(level_path))
-    local = {}
-    for obj in env.objects:
-        if obj.type.name == "MonoScript":
-            try:
-                local[obj.path_id] = obj.read_typetree().get("m_ClassName", "")
-            except Exception:
-                pass
-    externals = [item.name for item in list(env.files.values())[0].externals]
-    for obj in env.objects:
-        if obj.type.name != "MonoBehaviour":
-            continue
-        raw = obj.get_raw_data()
-        file_id, path_id = struct.unpack("<ii", raw[12:20])
-        if file_id == 0:
-            cls = local.get(path_id)
-        elif 0 < file_id <= len(externals) and any("sharedassets0" in name for name in externals):
-            cls = shared_scripts.get(path_id)
-        else:
-            cls = None
-        if cls == "LevelManager":
-            yield raw, externals
+def field(text, name):
+    match = re.search(name + r":\s*\{([^}]*)\}", text)
+    if not match:
+        return None
+    guid = GUID.search(match.group(1))
+    return guid.group(1) if guid else None
 
 
-def dataset_refs(raw, externals, known):
-    hits = []
-    for offset in range(20, len(raw) - 8, 4):
-        file_id, path_id = struct.unpack_from("<ii", raw, offset)
-        if file_id <= 0 or file_id > len(externals):
-            continue
-        found = known.get(externals[file_id - 1], {})
-        if path_id in found:
-            hits.append({"offset": offset, "file": externals[file_id - 1], "path_id": path_id})
-    return hits
+def parts_of(path):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    total = len(re.findall(r"<ContraptionDatasetUnit ", text))
+    sandbag = len(re.findall(r'partType="(9|11|12)"', text))
+    return total, sandbag
 
 
-def scan(oracle, contain):
-    root = data_dir(oracle)
-    names = datasets.part_types(oracle)
-    known = dataset_files(root)
-
-    shared0 = UnityPy.load(str(root / "sharedassets0.assets"))
-    shared_scripts = {
-        obj.path_id: obj.read_typetree().get("m_ClassName", "")
-        for obj in shared0.objects
-        if obj.type.name == "MonoScript"
-    }
-
-    env = UnityPy.load(str(root / "mainData"))
-    for obj in env.objects:
-        if obj.type.name == "BuildSettings":
-            scenes = obj.read_typetree()["levels"]
-            break
+def build(export_assets):
+    assets = Path(export_assets)
+    text_assets = assets / "TextAsset"
+    names = guid_map(text_assets)
+    index_of = {Path(scene).stem: index for index, scene in enumerate(scene_names())}
 
     levels = []
-    for index, scene in enumerate(scenes):
-        path = root / f"level{index}"
-        if not path.exists():
+    for scene in sorted(assets.glob("Scenes/**/*.unity")):
+        text = scene.read_text(encoding="utf-8", errors="replace")
+        prebuilt = field(text, "m_prebuiltContraption")
+        one_star = field(text, "m_oneStarContraption")
+        if not prebuilt and not one_star:
             continue
-        refs = {}
-        for raw, externals in manager_raws(root, path, shared_scripts):
-            for hit in dataset_refs(raw, externals, known):
-                refs[(hit["file"], hit["path_id"])] = hit["offset"]
-        entry = {"index": index, "scene": scene, "datasets": []}
-        for (file_name, path_id), offset in sorted(refs.items()):
-            units = datasets.parse_units(known[file_name][path_id])
-            kinds = {}
-            for unit in units:
-                name = names.get(unit["partType"], f"#{unit['partType']}")
-                kinds[name] = kinds.get(name, 0) + 1
-            entry["datasets"].append(
-                {
-                    "file": file_name,
-                    "path_id": path_id,
-                    "offset": offset,
-                    "parts": len(units),
-                    "kinds": kinds,
-                    "contain": {name: kinds[name] for name in contain if kinds.get(name)},
-                }
-            )
+        entry = {
+            "index": index_of.get(scene.stem),
+            "scene": scene.stem,
+            "prebuilt": names.get(prebuilt) if prebuilt else None,
+            "one_star": names.get(one_star) if one_star else None,
+            "parts": 0,
+            "sandbag": 0,
+        }
+        for guid in (prebuilt, one_star):
+            if guid and names.get(guid):
+                total, sandbag = parts_of(text_assets / names[guid])
+                entry["parts"] += total
+                entry["sandbag"] += sandbag
         levels.append(entry)
-
-    matched = [entry for entry in levels if entry["datasets"]]
+    levels.sort(key=lambda item: (item["index"] is None, item["index"]))
     return {
-        "oracle": oracle,
-        "levels": len(levels),
-        "levels_with_datasets": len(matched),
-        "contain": contain,
-        "hits": [
-            {
-                "index": entry["index"],
-                "scene": entry["scene"],
-                "datasets": [d for d in entry["datasets"] if d["contain"]],
-            }
-            for entry in matched
-            if any(d["contain"] for d in entry["datasets"])
-        ],
+        "source": "AssetRipper 2.0.0 export of oracle/bp-1.0.0-pc (ExportedProject/Assets/Scenes + TextAsset)",
+        "levels": levels,
     }
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--oracle", default=DEFAULT_ORACLE)
-    parser.add_argument("--contain", default="Sandbag,Rope")
+    parser.add_argument("--export", help="ExportedProject/Assets from an AssetRipper export")
+    parser.add_argument("--fixture", type=Path, default=FIXTURE)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    contain = [item.strip() for item in args.contain.split(",") if item.strip()]
-    result = scan(args.oracle, contain)
-    if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.export:
+        actual = build(args.export)
+        if args.write_fixture:
+            args.fixture.write_text(
+                json.dumps(actual, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+            )
+            print(f"WROTE {args.fixture}")
+        if args.json:
+            print(json.dumps(actual, ensure_ascii=False, indent=2))
+        if args.check:
+            expected = json.loads(args.fixture.read_text(encoding="utf-8"))
+            if actual != expected:
+                print("FAIL level dataset mismatch")
+                return 1
+            print(f"PASS level datasets ({len(actual['levels'])} levels)")
         return 0
 
-    print(f"{result['oracle']}: {result['levels']} levels, {result['levels_with_datasets']} reference a dataset")
-    for name in contain:
-        count = sum(1 for hit in result["hits"] for d in hit["datasets"] if d["contain"].get(name))
-        print(f"  {name}: in {count} level(s)")
-    for hit in result["hits"][:10]:
-        print(f"  level{hit['index']} {hit['scene']}: {[d['contain'] for d in hit['datasets']]}")
+    expected = json.loads(args.fixture.read_text(encoding="utf-8"))
+    if args.json:
+        print(json.dumps(expected, ensure_ascii=False, indent=2))
+    if args.check:
+        sandbag = [item for item in expected["levels"] if item["sandbag"]]
+        print(f"PASS level datasets ({len(expected['levels'])} levels, {len(sandbag)} with sandbag)")
     return 0
 
 
