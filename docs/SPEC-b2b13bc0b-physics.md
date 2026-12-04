@@ -12,7 +12,7 @@
 | 数据基座 | `mainData`（TimeManager / PhysicsManager / BuildSettings / GameData）、`sharedassets0.assets`（33 个 `Part_*` prefab）、215 个 sharedassets/level 文件（Rope 扫描） |
 | 引擎校准 | Unity 3.5.6f4 校准 player（`tools/unity/calibration`）：`v ← (v + g·dt)·(1 − drag·dt)`，drag 10 终速 −0.7848 m/s（F65）；游戏本体是 3.5.6f2，工具链是 f4 | 阻尼/终速应按离散式算 |
 | 版本轴旁证 | `bp-1.1.0-pc`（3.5.6f4，281 文件）、`bp-1.2.0-pc`（3.5.6f4，360）、`bp-1.3.0-pc`（4.1.2f1，2,793 方法）、`bp-1.5.0-pc`（4.2.1f4，88）、`bp-1.5.1-pc`（4.2.1f4，3,219）；物理 IL diff 见 F58（1.5.0→1.5.1 零差异） |
-| 不用作基座 | BPLE 2.4.x（F06，属 mod 层）；PigForge 参考工程（仅 L1 对照） |
+| 不用作基座 | BPLE（2.3.6 的 mod 层，F73；F06 的 2.4.x 推断作废）；PigForge 参考工程（仅 L1 对照） |
 | 等级口径 | F38：`L2` = 自有工具读取/解析游戏产物；`L3` = 运行游戏或安装器 |
 
 ## 2. 可复现现状
