@@ -5,62 +5,107 @@ Run:
   python tools/il/rope_spring.py --selftest
   python tools/il/rope_spring.py --json
 
-SOURCE_CHECKS quotes decompiled Rovio code: that part is Rovio's, not MIT.
-See NOTICE.md.
+Formulas are asserted on IL instructions (L2). The asserted bytecode, prefab
+fields and constants are Rovio's, not MIT. See NOTICE.md.
 """
 import argparse
 import copy
 import json
 import os
 import struct
-import subprocess
 import sys
 from pathlib import Path
 
+import ilcode
+
 REPO = Path(__file__).resolve().parents[2]
-SOURCE = REPO / "probe" / "out" / "il100"
 DLL = REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll"
 PARTS = REPO / "tools" / "fixtures" / "bp-1.0-parts.json"
 FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-rope-spring.json"
-ILSPY = "ilspycmd"
 
-SOURCE_CHECKS = {
-    "Rope.cs": [
-        "float num = 75f",
-        "int num2 = 8",
-        "position += 0.5f * (rotation * Vector3.right)",
-        "if (num2 > 1.05f * num)",
-        "Vector3 vector = (1f + num2 - num) * 100f * (connectedBody2.position - rigidbody2.position)",
-        "base.rigidbody.isKinematic = true",
+IL_CHECKS = {
+    "Rope::Create": [
+        ("ldc.r4", "0.5"),
+        ("callvirt", "Transform::get_right"),
+        ("call", "Vector3::op_Multiply"),
+        ("call", "Vector3::op_Subtraction"),
+        ("ldc.r4", "75"),
+        ("neg", None),
+        ("call", "Vector3::get_forward"),
+        ("call", "Quaternion::AngleAxis"),
+        ("ldc.i4.8", None),
+        ("ldc.r4", "0.5"),
+        ("call", "Vector3::get_right"),
+        ("call", "Vector3::op_Multiply"),
+        ("callvirt", "Joint::set_anchor"),
+        ("call", "Vector3::get_forward"),
+        ("callvirt", "Joint::set_axis"),
+        ("ldc.i4.2", None),
+        ("rem", None),
     ],
-    "Spring.cs": [
-        "configurableJoint.xMotion = ConfigurableJointMotion.Locked",
-        "configurableJoint.yMotion = ConfigurableJointMotion.Limited",
-        "configurableJoint.zMotion = ConfigurableJointMotion.Locked",
-        "linearLimit.limit = 0f",
-        "linearLimit.spring = 30f",
-        "linearLimit.bounciness = 0f",
+    "Rope::Start": [
+        ("call", "Component::get_rigidbody"),
+        ("ldc.i4.1", None),
+        ("callvirt", "Rigidbody::set_isKinematic(bool)"),
+    ],
+    "Rope::FixedUpdate": [
+        ("ldc.r4", "0.5"),
+        ("callvirt", "get_Count"),
+        ("ldc.i4.1", None),
+        ("add", None),
+        ("conv.r4", None),
+        ("mul", None),
+        ("ldc.r4", "1.05"),
+        ("mul", None),
+        ("ble.un", None),
+        ("ldc.r4", "1"),
+        ("add", None),
+        ("sub", None),
+        ("ldc.r4", "100"),
+        ("mul", None),
     ],
 }
+
+# ConfigurableJointMotion: Locked = 0, Limited = 1. Both spring paths must match.
+SPRING_JOINT_SETTERS = {
+    "ConfigurableJoint::set_xMotion(": [0],
+    "ConfigurableJoint::set_yMotion(": [1],
+    "ConfigurableJoint::set_zMotion(": [0],
+    "ConfigurableJoint::set_angularXMotion(": [0],
+    "ConfigurableJoint::set_angularYMotion(": [0],
+    "ConfigurableJoint::set_angularZMotion(": [0],
+    "SoftJointLimit::set_limit(": [0.0],
+    "SoftJointLimit::set_spring(": [30.0],
+    "SoftJointLimit::set_bounciness(": [0.0],
+}
+SPRING_METHODS = ("Spring::CreateSpringBody", "Spring::CustomConnectToPart")
 SPRING_PART = "Part_Spring_01_SET"
 SPRING_ENDPOINT = "SpringEndpoint"
 
 
-def ensure_sources():
-    if (SOURCE / "Rope.cs").exists():
-        return
-    SOURCE.mkdir(parents=True, exist_ok=True)
-    subprocess.run([ILSPY, str(DLL), "-o", str(SOURCE), "-p", "--disable-updatecheck"], check=True, capture_output=True)
-
-
-def check_sources():
+def check_il(assembly, checks=None, joint=None):
     missing = []
-    for filename, needles in SOURCE_CHECKS.items():
-        path = SOURCE / filename
-        text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
-        for needle in needles:
-            if needle not in text:
-                missing.append(f"{filename}: {needle}")
+    for name, sequence in (checks or IL_CHECKS).items():
+        try:
+            insns = assembly.method(name)
+        except ilcode.DumpMissing as exc:
+            missing.append(str(exc))
+            continue
+        problem = ilcode.require(insns, name, sequence)
+        if problem:
+            missing.append(problem)
+    for method in SPRING_METHODS:
+        try:
+            insns = assembly.method(method)
+        except ilcode.DumpMissing as exc:
+            missing.append(str(exc))
+            continue
+        for setter, want in (joint or SPRING_JOINT_SETTERS).items():
+            got = [value for value, _ in ilcode.constants_before(insns, setter)]
+            if got != want:
+                missing.append(f"{method}: {setter} {got} != {want}")
+        if any("Joint::set_breakForce(" in arg for _, arg in insns):
+            missing.append(f"{method}: unexpected spring breakForce")
     return missing
 
 
@@ -192,10 +237,10 @@ def main():
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    ensure_sources()
-    missing = check_sources()
+    assembly = ilcode.Assembly.load(DLL)
+    missing = check_il(assembly)
     if missing:
-        print("FAIL source formula drift:")
+        print("FAIL IL formula drift:")
         for item in missing:
             print(" ", item)
         return 1
@@ -229,6 +274,19 @@ def main():
         mutated["spring"]["joint"]["spring"] += 1
         if mutated == actual:
             print("SELFTEST FAIL: negative case did not diverge")
+            return 1
+        broken = copy.deepcopy(IL_CHECKS)
+        broken["Rope::FixedUpdate"] = [
+            ("ldc.r4", "0.6") if token == ("ldc.r4", "0.5") else token
+            for token in broken["Rope::FixedUpdate"]
+        ]
+        if not check_il(assembly, checks=broken):
+            print("SELFTEST FAIL: mutated rope constant still passed")
+            return 1
+        broken_spring = dict(SPRING_JOINT_SETTERS)
+        broken_spring["SoftJointLimit::set_spring("] = [31.0]
+        if not check_il(assembly, joint=broken_spring):
+            print("SELFTEST FAIL: mutated spring constant still passed")
             return 1
         print("SELFTEST OK")
 

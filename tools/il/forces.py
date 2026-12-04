@@ -1,64 +1,177 @@
 #!/usr/bin/env python3
 """Lock the 1.0 propulsion formulas and their prefab constants.
+
+Formulas are asserted on IL instructions (L2), not on decompiled C# text. The
+asserted bytecode and constants are Rovio's, not MIT. See NOTICE.md.
+
 Run:
   python tools/il/forces.py --check
   python tools/il/forces.py --selftest
   python tools/il/forces.py --json
-
-SOURCE_CHECKS quotes decompiled Rovio code and CONSTANT_CHECKS restates game
-data: those parts are Rovio's, not MIT. See NOTICE.md.
 """
 import argparse
 import copy
 import json
 import math
-import subprocess
 import sys
 from pathlib import Path
 
+import ilcode
+
 REPO = Path(__file__).resolve().parents[2]
-SOURCE = REPO / "probe" / "out" / "il100"
 DLL = REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll"
 PARTS = REPO / "tools" / "fixtures" / "bp-1.0-parts.json"
 FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-forces.json"
-ILSPY = "ilspycmd"
 
-SOURCE_CHECKS = {
-    "Contraption.cs": [
-        "Mathf.Min(connectedComponent2.enginePower / num2, 10f)",
-        "Mathf.Pow(num, 0.585f)",
-        "Mathf.Pow(num, 0.75f)",
-        "num2 -= 0.9f * motorWheel.m_powerConsumption",
+# Ordered instruction subsequences: (opcode, operand substring or exact constant).
+IL_CHECKS = {
+    "Contraption::GetEnginePowerFactor": [
+        ("ldc.r4", "0.9"),
+        ("ldfld", "BasePart::m_powerConsumption"),
+        ("mul", None),
+        ("sub", None),
+        ("ldc.r4", "1"),
+        ("ble.un", None),
+        ("ldfld", "ConnectedComponent::enginePower"),
+        ("div", None),
+        ("ldc.r4", "10"),
+        ("call", "Mathf::Min"),
+        ("ldc.r4", "0.585"),
+        ("call", "Mathf::Pow"),
+        ("ldc.r4", "0.75"),
+        ("call", "Mathf::Pow"),
     ],
-    "FanPropeller.cs": [
-        "Mathf.Pow(powerFactor, 0.75f)",
-        "m_maximumSpeed = powerFactor * m_defaultSpeed",
-        "m_maximumForce = m_force * powerFactor",
-        "m_maximumRotationSpeed = 1000f * powerFactor",
-        "return forceMagnitude / (1f + vector.magnitude - m_maximumSpeed)",
+    "Contraption::AddFixedJointBetweenParts": [
+        ("callvirt", "BasePart::GetJointConnectionStrength"),
+        ("call", "Contraption::GetJointConnectionStrength"),
+        ("callvirt", "BasePart::GetJointConnectionStrength"),
+        ("call", "Contraption::GetJointConnectionStrength"),
+        ("add", None),
+        ("callvirt", "Joint::set_breakForce"),
     ],
-    "MotorWheel.cs": [
-        "m_maximumSpeed = 15f * enginePowerFactor",
-        "m_thrust = Mathf.Pow(m_thrustTimer, 0.4f)",
-        "f = Mathf.Pow(f, 0.5f)",
-        "float num2 = m_thrust * m_maximumForce * f",
+    "FanPropeller::InitializeEngine": [
+        ("ldfld", "FanPropeller::powerFactor"),
+        ("ldc.r4", "1"),
+        ("ble.un", None),
+        ("ldfld", "FanPropeller::powerFactor"),
+        ("ldc.r4", "0.75"),
+        ("call", "Mathf::Pow"),
+        ("stfld", "FanPropeller::powerFactor"),
+        ("ldfld", "FanPropeller::m_defaultSpeed"),
+        ("mul", None),
+        ("stfld", "FanPropeller::m_maximumSpeed"),
+        ("ldfld", "FanPropeller::m_force"),
+        ("ldfld", "FanPropeller::powerFactor"),
+        ("mul", None),
+        ("stfld", "FanPropeller::m_maximumForce"),
+        ("ldc.r4", "1000"),
+        ("ldfld", "FanPropeller::powerFactor"),
+        ("mul", None),
+        ("stfld", "FanPropeller::m_maximumRotationSpeed"),
+        ("ldc.r4", "700"),
+        ("add", None),
+        ("stfld", "FanPropeller::m_maximumRotationSpeed"),
     ],
-    "Rocket.cs": [
-        "num2 = 1f - (num - m_boostDuration - m_ignitionTime) / m_boostEndDuration",
-        "float forceMagnitude = num2 * m_boostForce",
-        "return forceMagnitude / (1f + vector.magnitude - m_maximumSpeed)",
+    "FanPropeller::LimitForceForSpeed": [
+        ("ldc.r4", "1"),
+        ("call", "Vector3::get_magnitude"),
+        ("add", None),
+        ("ldfld", "FanPropeller::m_maximumSpeed"),
+        ("sub", None),
+        ("div", None),
+        ("ret", None),
     ],
-    "Bellows.cs": [
-        "float num2 = 1f - num / 0.5f",
-        "num2 = 1f - num2 * num2",
-        "float num3 = num2 * m_boostForce",
-        "Mathf.Lerp(1f, 0.3f, t)",
+    "MotorWheel::InitializeEngine": [
+        ("ldfld", "MotorWheel::m_force"),
+        ("mul", None),
+        ("stfld", "MotorWheel::m_maximumForce"),
+        ("ldc.r4", "15"),
+        ("mul", None),
+        ("stfld", "MotorWheel::m_maximumSpeed"),
     ],
-    "TNT.cs": [
-        "if (magnitude > m_triggerSpeed)",
-        "m_explosionImpulse / Mathf.Pow(f, 1.5f)",
-        "if (target.rigidbody.mass < 0.4f)",
-        "target.rigidbody.AddForce(num * vector.normalized, ForceMode.Impulse)",
+    "MotorWheel::FixedUpdate": [
+        ("ldc.r4", "0.4"),
+        ("call", "Mathf::Pow"),
+        ("stfld", "MotorWheel::m_thrust"),
+        ("ldc.r4", "1"),
+        ("ldfld", "MotorWheel::m_maximumSpeed"),
+        ("div", None),
+        ("sub", None),
+        ("ldc.r4", "0.5"),
+        ("call", "Mathf::Pow"),
+        ("ldfld", "MotorWheel::m_thrust"),
+        ("ldfld", "MotorWheel::m_maximumForce"),
+        ("mul", None),
+        ("callvirt", "Rigidbody::AddForceAtPosition"),
+    ],
+    "Rocket::FixedUpdate": [
+        ("ldc.r4", "1"),
+        ("ldfld", "Rocket::m_boostDuration"),
+        ("sub", None),
+        ("ldfld", "Rocket::m_ignitionTime"),
+        ("sub", None),
+        ("ldfld", "Rocket::m_boostEndDuration"),
+        ("div", None),
+        ("sub", None),
+        ("ldfld", "Rocket::m_boostForce"),
+        ("mul", None),
+        ("call", "Rocket::LimitForceForSpeed"),
+    ],
+    "Rocket::LimitForceForSpeed": [
+        ("ldc.r4", "1"),
+        ("call", "Vector3::get_magnitude"),
+        ("add", None),
+        ("ldfld", "Rocket::m_maximumSpeed"),
+        ("sub", None),
+        ("div", None),
+        ("ret", None),
+    ],
+    "Bellows::FixedUpdate": [
+        ("ldc.r4", "1.1"),
+        ("ble.un", None),
+        ("ldc.r4", "0.5"),
+        ("bge.un", None),
+        ("ldc.r4", "1"),
+        ("ldc.r4", "0.5"),
+        ("div", None),
+        ("sub", None),
+        ("ldc.r4", "1"),
+        ("mul", None),
+        ("sub", None),
+        ("ldfld", "Bellows::m_boostForce"),
+        ("mul", None),
+        ("callvirt", "Rigidbody::AddForceAtPosition"),
+        ("call", "Bellows::CompressionScale"),
+    ],
+    "Bellows::CompressionScale": [
+        ("ldc.r4", "0.5"),
+        ("div", None),
+        ("ldc.r4", "0.8"),
+        ("bge.un", None),
+        ("ldc.r4", "1"),
+        ("ldc.r4", "0.3"),
+        ("sub", None),
+        ("ldc.r4", "0.3"),
+        ("div", None),
+        ("sub", None),
+        ("ldc.r4", "1"),
+        ("ldc.r4", "0.3"),
+        ("call", "Mathf::Lerp"),
+    ],
+    "TNT::AddExplosionForce": [
+        ("ldc.r4", "1"),
+        ("call", "Mathf::Max"),
+        ("ldfld", "TNT::m_explosionImpulse"),
+        ("mul", None),
+        ("ldc.r4", "1.5"),
+        ("call", "Mathf::Pow"),
+        ("div", None),
+        ("ldc.r4", "0.4"),
+        ("bge.un", None),
+        ("ldc.r4", "0.4"),
+        ("div", None),
+        ("mul", None),
+        ("callvirt", "Rigidbody::AddForce("),
     ],
 }
 
@@ -136,13 +249,6 @@ def tnt_impulse(impulse, distance, force_factor, mass):
     return value
 
 
-def ensure_sources():
-    if (SOURCE / "FanPropeller.cs").exists():
-        return
-    SOURCE.mkdir(parents=True, exist_ok=True)
-    subprocess.run([ILSPY, str(DLL), "-o", str(SOURCE), "-p", "--disable-updatecheck"], check=True, capture_output=True)
-
-
 def collect_constants():
     data = json.loads(PARTS.read_text(encoding="utf-8"))
     parts = {p["name"]: p for p in data["parts"]}
@@ -187,17 +293,18 @@ def report():
     return {"constants": collect_constants(), "cases": cases()}
 
 
-def check_sources():
+def check_il(assembly, checks=None):
+    """Return one message per method whose instruction subsequence no longer matches."""
     missing = []
-    for filename, needles in SOURCE_CHECKS.items():
-        path = SOURCE / filename
-        if not path.exists():
-            missing.append(f"{filename}: missing")
+    for name, sequence in (checks or IL_CHECKS).items():
+        try:
+            insns = assembly.method(name)
+        except ilcode.DumpMissing as exc:
+            missing.append(str(exc))
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        for needle in needles:
-            if needle not in text:
-                missing.append(f"{filename}: {needle}")
+        problem = ilcode.require(insns, name, sequence)
+        if problem:
+            missing.append(problem)
     return missing
 
 
@@ -210,10 +317,10 @@ def main():
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    ensure_sources()
-    missing = check_sources()
+    assembly = ilcode.Assembly.load(DLL)
+    missing = check_il(assembly)
     if missing:
-        print("FAIL source formula drift:")
+        print("FAIL IL formula drift:")
         for item in missing:
             print(" ", item)
         return 1
@@ -241,6 +348,14 @@ def main():
         mutated["cases"]["fan_max_force"] += 1
         if mutated == actual:
             print("SELFTEST FAIL: negative case did not diverge")
+            return 1
+        broken = copy.deepcopy(IL_CHECKS)
+        broken["Contraption::GetEnginePowerFactor"] = [
+            ("ldc.r4", "0.586") if token == ("ldc.r4", "0.585") else token
+            for token in broken["Contraption::GetEnginePowerFactor"]
+        ]
+        if not check_il(assembly, broken):
+            print("SELFTEST FAIL: mutated IL constant still passed")
             return 1
         print("SELFTEST OK")
 

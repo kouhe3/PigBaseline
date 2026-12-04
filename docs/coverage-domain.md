@@ -1,17 +1,16 @@
 # 判据定义域 — 物理
 
 只覆盖物理域；GUI、音频、渲染、广告、存档、商业化一律 out of scope，不建 cell。
-`unmeasured` 只写回流条件，不占 fact。
+`unmeasured` 只写回流条件，不占 fact。等级口径见 `docs/facts.md` F38。
 
 | 域 | L0：提取的输入契约 | L1：候选引擎必须满足的不变量 | 状态 | fact |
 |---|---|---|---|---|
-| Tick / 积分 | 固定步长 50 Hz、solver 6、sleep 阈值 | 同输入可复现；步长缩放符合契约 | measured | F01/F02/F07 |
-| 全局物理参数 | 重力、bounce 2、maxAngularVelocity 7、minPenetration 0.001 | 角速度模长 ≤ 7；bounce 阈值行为 | measured | F02 |
-| 刚体默认值 | drag/angularDrag/constraints/插值/质量 | 阻尼衰减曲线、2.5D 冻结 | measured | F03 |
+| Tick / 积分 | 固定步长 50 Hz、solver 6、sleep 阈值 | 同输入可复现；步长缩放符合契约 | partial：F01/F02 已证（L2）；F07（运行期不改步长）仍待证 | F01/F02/F07 |
+| 全局物理参数 | 重力、bounce 2、maxAngularVelocity 7、minPenetration 0.001 | 角速度模长 ≤ 7；bounce 阈值行为 | measured（L2 数据） | F02 |
+| 刚体默认值 | drag/angularDrag/constraints/插值/质量 | 阻尼衰减曲线、2.5D 冻结 | measured（8 类 IL setter 常量 + Pig 斜坡） | F03/F41 |
 | 碰撞体 / 材质 | 33 个 Part prefab 的 24 个 collider、4 个 PhysicMaterial | 接触法线、摩擦/弹性范围 | measured（prefab）；运行时补加的碰撞体 unmeasured | F18/F19/F20 |
-| 关节 | prefab 枚举 + GameData 强度 2.37/2.37/10/15；breakForce = 两端之和 | 断裂阈值、弹簧 sag、焊点柔性 | measured（prefab + GameData） | F21/F23/F26 |
-| 施力件 | Engine 150 / Fan 30 / MotorWheel 100；Fan 7/3、Plane 37/16、Rotor 120/7；MotorWheel 50；Rocket 35/50；Bellows 30；TNT 25/8/4 | 终端速度、推力方向、冲量上限、延迟曲线 | measured（公式 + prefab 常量；未实机验证） | F21/F27-F33 |
-| 弹簧 | Spring part mass 0.3；endpoint 1.0；y 限位 spring 30 / limit 0 / bounce 0；x/z/angular Locked | 拉伸/压缩的回复力、连接点几何 | measured（prefab + joint 配置；无 breakForce） | F34 |
-| 绳索 | 8 段 / 75° / 0.5 间距 / 100 力系数 / 1.05 阈值；1.0 内容无实例 | 段间约束、总长超限后的两端力 | code-only measured；运行时 unmeasured（回流：后续 oracle 有 Rope prefab 或运行时创建） | F35/F36/F37 |
+| 关节 | prefab 枚举 + GameData 强度 2.37/2.37/10/15；breakForce = 两端之和 | 断裂阈值、弹簧 sag、焊点柔性 | measured（prefab + GameData + IL 断力） | F21/F23/F26 |
+| 施力件 | Engine 150 / Fan 30 / MotorWheel 100；Fan 7/3、Plane 37/16、Rotor 120/7；MotorWheel 50；Rocket 35/50；Bellows 30；TNT 25/8/4 | 终端速度、推力方向、冲量上限、延迟曲线 | measured（IL 公式断言 + prefab 常量；未实机验证） | F21/F27-F33 |
+| 弹簧 | Spring part mass 0.3；endpoint 1.0；y 限位 spring 30 / limit 0 / bounce 0；x/z/angular Locked | 拉伸/压缩的回复力、连接点几何 | measured（prefab + IL joint 断言；无 breakForce） | F34 |
+| 绳索 | 8 段 / 75° / 0.5 间距 / 100 力系数 / 1.05 阈值；1.0 内容无实例 | 段间约束、总长超限后的两端力 | measured（IL 公式）；运行时 unmeasured（回流：后续 oracle 有 Rope prefab 或运行时创建） | F35/F36/F37 |
 | 生命周期 | 建造期无刚体、Start 装配、RESET、出界清理 | body 集合/质量在状态迁移前后守恒 | unmeasured；回流：Core 状态机提取 | — |
-

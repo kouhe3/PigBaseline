@@ -1,29 +1,28 @@
 #!/usr/bin/env python3
 """Extract rigidbody defaults from the original Assembly-CSharp.dll.
 
+Values and the low-speed drag ramp are read from IL instructions (L2), not
+from decompiled C# text. The asserted bytecode is Rovio's, not MIT. See
+NOTICE.md.
+
 Run:
   python tools/il/body_defaults.py --check
   python tools/il/body_defaults.py --selftest
-
-The patterns and type list match decompiled Rovio code: that part is Rovio's,
-not MIT. See NOTICE.md.
+  python tools/il/body_defaults.py --oracle bp-1.3.0-pc --json
 """
 
 import argparse
 import copy
-import hashlib
 import json
 import os
-import re
-import subprocess
 import sys
 from pathlib import Path
+
+import ilcode
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_DLL = str(REPO / "oracle" / "bp-1.0.0-pc" / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll")
 FIXTURE = REPO / "tools" / "fixtures" / "bp-1.0-body-defaults.json"
-CACHE = REPO / "probe" / "out" / "il"
-ILSPY = os.environ.get("ILSPY", "ilspycmd")
 TYPES = [
     "BasePart",
     "Balloon",
@@ -35,73 +34,46 @@ TYPES = [
     "FanPropeller",
 ]
 
-DRAG = re.compile(r"\.drag\s*=\s*([0-9]+(?:\.[0-9]+)?)f")
-ANGULAR_DRAG = re.compile(r"\.angularDrag\s*=\s*([0-9]+(?:\.[0-9]+)?)f")
-CONSTRAINTS = re.compile(r"\(RigidbodyConstraints\)(-?\d+)")
+SETTERS = {
+    "drag": "Rigidbody::set_drag(",
+    "angularDrag": "Rigidbody::set_angularDrag(",
+    "constraints": "Rigidbody::set_constraints(",
+}
+
+# F03: below 1 m/s both drag values ramp to 0.2 + 2.5 * (1 - |v|).
+RAMP_CHECKS = {
+    "Pig::FixedUpdate": [
+        ("ldc.r4", "1"),
+        ("bge.un", None),
+        ("ldc.r4", "0.2"),
+        ("ldc.r4", "2.5"),
+        ("ldc.r4", "1"),
+        ("sub", None),
+        ("mul", None),
+        ("add", None),
+        ("callvirt", "Rigidbody::set_drag(float32)"),
+        ("ldc.r4", "0.2"),
+        ("ldc.r4", "2.5"),
+        ("ldc.r4", "1"),
+        ("sub", None),
+        ("mul", None),
+        ("add", None),
+        ("callvirt", "Rigidbody::set_angularDrag(float32)"),
+    ],
+}
 
 
-def dll_hash(dll):
-    digest = hashlib.sha256()
-    with Path(dll).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def ilspy_version():
-    try:
-        out = subprocess.run(
-            [ILSPY, "--version"], capture_output=True, text=True, encoding="utf-8"
-        )
-        return out.stdout.strip().splitlines()[0]
-    except OSError as exc:
-        raise SystemExit(f"ilspycmd not runnable: {exc}")
-
-
-def ensure_sources(dll, force=False):
-    stamp = {
-        "dll_sha256": dll_hash(dll),
-        "ilspy": ilspy_version(),
-        "types": TYPES,
-    }
-    stamp_path = CACHE / ".stamp.json"
-    if not force and stamp_path.exists() and (CACHE / "BasePart.cs").exists():
-        if json.loads(stamp_path.read_text(encoding="utf-8")) == stamp:
-            return CACHE
-    CACHE.mkdir(parents=True, exist_ok=True)
-    for old in CACHE.glob("*.cs"):
-        old.unlink()
-    result = subprocess.run(
-        [ILSPY, dll, "-o", str(CACHE), "-p", "--disable-updatecheck"],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
-    if result.returncode != 0:
-        raise SystemExit(f"ilspycmd failed rc={result.returncode}\n{result.stderr[-2000:]}")
-    stamp_path.write_text(
-        json.dumps(stamp, indent=2) + "\n", encoding="utf-8", newline="\n"
-    )
-    return CACHE
-
-
-def numbers(pattern, text):
-    return sorted({float(value) for value in pattern.findall(text)})
-
-
-def parse(src):
+def read_defaults(assembly):
+    """Per type: sorted constants written straight to drag/angularDrag/constraints."""
     out = {}
     for name in TYPES:
-        path = src / f"{name}.cs"
-        if not path.exists():
-            out[name] = {"missing": True}
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        out[name] = {
-            "drag": numbers(DRAG, text),
-            "angularDrag": numbers(ANGULAR_DRAG, text),
-            "constraints": [int(value) for value in sorted({int(v) for v in CONSTRAINTS.findall(text)})],
-        }
+        values = {"drag": set(), "angularDrag": set(), "constraints": set()}
+        for method in assembly.methods_of(name):
+            insns = assembly.method(method)
+            for key, setter in SETTERS.items():
+                for value, _ in ilcode.constants_before(insns, setter):
+                    values[key].add(int(value) if key == "constraints" else value)
+        out[name] = {key: sorted(found) for key, found in values.items()}
     return out
 
 
@@ -111,6 +83,20 @@ def compare(actual, expected):
         if actual.get(key) != expected.get(key):
             diffs.append((key, actual.get(key), expected.get(key)))
     return diffs
+
+
+def check_il(assembly, checks=None):
+    missing = []
+    for name, sequence in (checks or RAMP_CHECKS).items():
+        try:
+            insns = assembly.method(name)
+        except ilcode.DumpMissing as exc:
+            missing.append(str(exc))
+            continue
+        problem = ilcode.require(insns, name, sequence)
+        if problem:
+            missing.append(problem)
+    return missing
 
 
 def main():
@@ -125,13 +111,19 @@ def main():
     parser.add_argument("--write-fixture", action="store_true")
     args = parser.parse_args()
 
-    assembly = (
+    assembly_path = (
         str(REPO / "oracle" / args.oracle / "BadPiggies_Data" / "Managed" / "Assembly-CSharp.dll")
         if args.oracle
         else args.assembly
     )
-    src = ensure_sources(assembly, force=args.force)
-    actual = parse(src)
+    assembly = ilcode.Assembly.load(assembly_path, force=args.force)
+    missing = check_il(assembly)
+    if missing:
+        print("FAIL IL formula drift:")
+        for item in missing:
+            print(" ", item)
+        return 1
+    actual = read_defaults(assembly)
 
     if args.json:
         print(json.dumps(actual, indent=2, ensure_ascii=False, sort_keys=True))
@@ -158,15 +150,22 @@ def main():
         print("PASS body defaults")
 
     if args.selftest:
-        again = parse(src)
+        again = read_defaults(assembly)
         if again != actual:
-            print("SELFTEST FAIL: two parses differ")
+            print("SELFTEST FAIL: two reads differ")
             return 1
-        expected = json.loads(args.fixture.read_text(encoding="utf-8"))
         mutated = copy.deepcopy(expected)
         mutated["BasePart"]["drag"] = [0.3]
         if not compare(actual, mutated):
             print("SELFTEST FAIL: negative case did not diverge")
+            return 1
+        broken = copy.deepcopy(RAMP_CHECKS)
+        broken["Pig::FixedUpdate"] = [
+            ("ldc.r4", "2.6") if token == ("ldc.r4", "2.5") else token
+            for token in broken["Pig::FixedUpdate"]
+        ]
+        if not check_il(assembly, broken):
+            print("SELFTEST FAIL: mutated ramp constant still passed")
             return 1
         print("SELFTEST OK")
 
@@ -176,4 +175,3 @@ def main():
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())
-
