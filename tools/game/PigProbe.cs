@@ -845,19 +845,7 @@ public static class PigProbe
                 return;
             }
             object contraption = Get(component, "contraption");
-            int index = -1;
-            IList parts = contraption == null ? null : Get(contraption, "Parts") as IList;
-            if (parts != null)
-            {
-                for (int i = 0; i < parts.Count; i++)
-                {
-                    if (SameObject(parts[i] as Component, component))
-                    {
-                        index = i;
-                        break;
-                    }
-                }
-            }
+            int index = PartIndex(contraption, component);
             object connected = Get(component, "ConnectedComponent");
             int cc = connected is int ? (int)connected : -1;
             StringBuilder line = new StringBuilder();
@@ -879,6 +867,60 @@ public static class PigProbe
         catch (Exception error)
         {
             Write("INIT ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static int PartIndex(object contraption, Component component)
+    {
+        IList parts = contraption == null ? null : Get(contraption, "Parts") as IList;
+        if (parts == null || component == null)
+        {
+            return -1;
+        }
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (SameObject(parts[i] as Component, component))
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public static void Force(object part, Vector3 force)
+    {
+        try
+        {
+            Component component = part as Component;
+            if (component == null)
+            {
+                return;
+            }
+            object contraption = Get(component, "contraption");
+            Rigidbody body = component.rigidbody;
+            Vector3 velocity = body == null ? Vector3.zero : body.velocity;
+            Vector3 direction = component.transform.right;
+            object lastDirection = Get(component, "m_lastForceDirection");
+            StringBuilder line = new StringBuilder();
+            line.Append("FORCE p").Append(PartIndex(contraption, component)).Append(' ').Append(component.GetType().Name);
+            AppendValue(line, "t", Time.fixedTime);
+            line.Append(" fv=").Append(F(force.x)).Append(',').Append(F(force.y)).Append(',').Append(F(force.z));
+            line.Append(" v=").Append(F(velocity.x)).Append(',').Append(F(velocity.y)).Append(',').Append(F(velocity.z));
+            line.Append(" right=").Append(F(direction.x)).Append(',').Append(F(direction.y)).Append(',').Append(F(direction.z));
+            if (lastDirection is Vector3)
+            {
+                Vector3 dir = (Vector3)lastDirection;
+                line.Append(" dir=").Append(F(dir.x)).Append(',').Append(F(dir.y)).Append(',').Append(F(dir.z));
+            }
+            AppendValue(line, "thrust", Get(component, "m_thrust"));
+            AppendValue(line, "maxF", Get(component, "m_maximumForce"));
+            AppendValue(line, "maxV", Get(component, "m_maximumSpeed"));
+            AppendValue(line, "timer", Get(component, "m_thrustTimer"));
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("FORCE ERR " + error.GetType().Name + " " + error.Message);
         }
     }
 
