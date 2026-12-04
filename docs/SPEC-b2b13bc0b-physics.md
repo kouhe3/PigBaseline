@@ -43,7 +43,7 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | 弹簧 | joint x/z/angular Locked、y Limited=1、limit 0、spring 30、bounciness 0、无 breakForce | F34 |
 | 绳索 | 8 段、75°、间距 0.5、`nominal=0.5×(joints+1)`、阈值 `1.05×nominal`、力 `(1+total−nominal)×100×Δp`；1.0 内容里 Rope 组件 0、`Part_Rope*` 0 | F35/F36 |
 | 气球 | prefab `m_force 11.5 / m_maximumSpeed 10`、numberOfBalloons 1/2/3；自身 `mass 0.1 / drag 2 / angularDrag 0.5 / constraints 48`、SphereCollider r 0.5；SpringJoint `spring 100 / damper 10 / maxDistance=Random(0.8,1.2)×d(+0.3)`、anchor `up×−0.5` | F44 |
-| 沙袋 | `Drop` 一次性冲量：connectedBody `+5·up`、自身 `−4·up`；`mass 1.1 / drag 1 / angularDrag 10 / constraints 56`；Initialize 补 SphereCollider `r 0.13 / center (0,−0.1,0)` 与 SpringJoint `spring 100 / damper 10 / minDistance 0` | F46 |
+| 沙袋 | `Drop` 一次性冲量：connectedBody `+5·up`、自身 `−4·up`；`mass 1.1 / drag 1 / angularDrag 10 / constraints 56`；Initialize 补 SphereCollider `r 0.13 / center (0,−0.1,0)` 与 SpringJoint `spring 100 / damper 10 / minDistance 0 / maxDistance 0.5·0.55·0.65 / anchor up×0.5` | F46 |
 | 生命周期 | `BasePart::EnsureRigidbody` 4 个调用点（`Contraption::StartContraption` 6 处）；`Update` 以 `m_running` 为门；`StopContraption` 销毁全部部件并清 `m_running`；`AddComponent<Rigidbody>` 7 处、`AddComponent<*Collider>` 3 处 | F47/F49 |
 
 ## 3. 判据
@@ -70,7 +70,6 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | Rope 运行时行为 | 1.0 内容里没有 Rope 实例或 prefab（F36），无对象可观测 | 后续 oracle 出现 `Part_Rope*`，或确认关卡运行时创建 |
 | 出界/掉落清理 | 1.0 IL 无出界销毁路径（F48），且无运行时观测通道 | 实机观察部件掉出屏幕后的存活，或找到关卡侧脚本 |
 | RESET 与质量守恒 | 需要运行时状态序列（日志/断点） | 接入真机日志或断点；L3 通道 |
-| Sandbag 吊绳的 maxDistance / anchor 几何 | 两值由运行时距离与 `Random(…)` 计算，IL 里不是常量 | 需要运行时值或对算式逐项断言 |
 | 1.1.0 / 1.2.0 / 1.5.0 | 未入 oracle | registry + fetch + manifest 三份补齐 |
 | 任何「玩家可见」结论 | 无实机通道，最高只到 L2 | 需要 L4 观测 |
 
