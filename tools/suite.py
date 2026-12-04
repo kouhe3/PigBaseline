@@ -32,6 +32,7 @@ APPEND_ONLY = Path.home() / ".omp" / "agent" / "skills" / "face-spaghetti" / "sc
 MANAGED = PROBE / "game11" / "BadPiggies_Data" / "Managed"
 GAME_DLL = MANAGED / "Assembly-CSharp.dll"
 DLL_BACKUP = MANAGED / "Assembly-CSharp.dll.suite-backup"
+MUTANT_MARKER = MANAGED / "Assembly-CSharp.dll.mutant"
 PIGPATCH = REPO / "tools" / "game" / "patch" / "bin" / "Release" / "net10.0" / "pigpatch.exe"
 
 PY = sys.executable
@@ -91,22 +92,52 @@ GAME = [
     {
         "name": "force-law",
         "kind": "force",
-        "args": [
-            "--dataset", "Driving_2xEEngine_Umbrella",
-            "--trace", "60", "--drive", "10", "--isolate", "--wait", "400",
-            "--fps", "50", "--target", "200",
+        "runs": [
+            {
+                "tag": "motor",
+                "args": ["--dataset", "Driving_2xEEngine_Umbrella", "--trace", "60", "--drive", "10",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "tag": "fan",
+                "args": ["--dataset", "Flying _Plane_TNT", "--trace", "60", "--drive", "10",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "tag": "bellows",
+                "args": ["--indices", "15", "--trace", "60", "--drive", "10", "--touch", "all",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "tag": "rocket",
+                "args": ["--dataset", "C6", "--trace", "60", "--drive", "10", "--touch", "all",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
         ],
-        "tag": "ds-Driving_2xEEngine_Umbrella",
     },
     {
         "name": "mutant-detected",
         "kind": "mutant",
-        "args": [
-            "--dataset", "Driving_2xEEngine_Umbrella",
-            "--trace", "60", "--drive", "10", "--isolate", "--wait", "400",
-            "--fps", "50", "--target", "200",
+        "mutants": [
+            {
+                "name": "thrust-exponent",
+                "tag": "motor",
+                "args": ["--dataset", "Driving_2xEEngine_Umbrella", "--trace", "60", "--drive", "10",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "name": "speed-exponent",
+                "tag": "motor",
+                "args": ["--dataset", "Driving_2xEEngine_Umbrella", "--trace", "60", "--drive", "10",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "name": "bellows-window",
+                "tag": "bellows",
+                "args": ["--indices", "15", "--trace", "60", "--drive", "10", "--touch", "all",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
         ],
-        "tag": "ds-Driving_2xEEngine_Umbrella",
     },
 ]
 
@@ -211,16 +242,16 @@ def bash_exe():
     return Path(found) if found else None
 
 
-def case_command(spec, out_dir, save):
+def case_command(run, out_dir, save):
     command = [
         PY, "tools/game/level_cases.py",
         "--exe", str(PLAYER),
         "--out", str(out_dir),
-        "--seconds", str(spec.get("seconds", 25)),
+        "--seconds", str(run.get("seconds", 25)),
     ]
     if save is not None:
         command += ["--clean-save", str(save)]
-    return command + spec["args"]
+    return command + run["args"]
 
 
 def counts(doc_path):
@@ -280,16 +311,21 @@ def game_power():
 
 
 def game_force(spec, save):
-    out_dir = OUT / spec["name"]
-    code, output = run(case_command(spec, out_dir, save), 180)
-    if code != 0:
-        return False, f"runner rc={code}: {output.splitlines()[-1] if output else ''}"
-    code, output = run([PY, "tools/game/force_check.py", str(PROBE_LOG)], 60)
+    logs = []
+    for run_spec in spec["runs"]:
+        out_dir = OUT / spec["name"] / run_spec["tag"]
+        code, output = run(case_command(run_spec, out_dir, save), 180)
+        if code != 0:
+            return False, f"{run_spec['tag']} rc={code}: {output.splitlines()[-1] if output else ''}"
+        log = out_dir / "pigprobe.log"
+        shutil.copyfile(PROBE_LOG, log)
+        logs.append(str(log))
+    code, output = run([PY, "tools/game/force_check.py", *logs], 60)
     if code != 0:
         return False, "native: " + (output.splitlines()[0] if output else "no output")
     native = output.splitlines()[0]
     for kind in ("ramp", "force"):
-        code, output = run([PY, "tools/game/force_check.py", str(PROBE_LOG), "--mutant", kind], 60)
+        code, output = run([PY, "tools/game/force_check.py", *logs, "--mutant", kind], 60)
         if code != 0:
             return False, f"mutant {kind} not detected: {output.splitlines()[0] if output else ''}"
     return True, native + "; ramp+force mutants DETECTED"
@@ -302,36 +338,42 @@ def file_hash(path):
 
 
 def restore_player():
-    """Undo a mutant left behind by an interrupted run."""
-    if not DLL_BACKUP.exists() or not GAME_DLL.exists():
+    """Undo a mutant left behind by an interrupted run (marker present), never a stale backup."""
+    if not MUTANT_MARKER.exists() or not DLL_BACKUP.exists() or not GAME_DLL.exists():
         return
-    if file_hash(GAME_DLL) != file_hash(DLL_BACKUP):
-        shutil.copyfile(DLL_BACKUP, GAME_DLL)
-        print("restored Assembly-CSharp.dll after an interrupted mutant run")
+    shutil.copyfile(DLL_BACKUP, GAME_DLL)
+    MUTANT_MARKER.unlink()
+    print("restored Assembly-CSharp.dll after an interrupted mutant run")
 
 
 def game_mutant(spec, save):
     if not PIGPATCH.exists():
         return False, f"missing {PIGPATCH}"
     shutil.copyfile(GAME_DLL, DLL_BACKUP)
+    MUTANT_MARKER.write_text("mutant run in progress\n", encoding="utf-8", newline="\n")
     try:
-        for mutant in ("thrust-exponent", "speed-exponent"):
+        for entry in spec["mutants"]:
+            mutant = entry["name"]
             code, output = run([PIGPATCH, "mutate", GAME_DLL, mutant], 120)
             if code != 0:
                 return False, f"mutate {mutant} rc={code}: {output.splitlines()[-1] if output else ''}"
-            out_dir = OUT / f"{spec['name']}-{mutant}"
-            code, output = run(case_command(spec, out_dir, save), 180)
+            out_dir = OUT / spec["name"] / entry["tag"]
+            code, output = run(case_command(entry, out_dir, save), 180)
             if code != 0:
                 return False, f"runner rc={code} after {mutant}"
-            code, output = run([PY, "tools/game/force_check.py", str(PROBE_LOG)], 60)
+            log = out_dir / "pigprobe.log"
+            shutil.copyfile(PROBE_LOG, log)
+            code, output = run([PY, "tools/game/force_check.py", str(log)], 60)
             if code == 0:
                 return False, f"mutant {mutant} NOT detected ({output.splitlines()[0] if output else ''})"
             shutil.copyfile(DLL_BACKUP, GAME_DLL)
     finally:
         shutil.copyfile(DLL_BACKUP, GAME_DLL)
+        if MUTANT_MARKER.exists():
+            MUTANT_MARKER.unlink()
     if file_hash(GAME_DLL) != file_hash(DLL_BACKUP):
         return False, "restore failed"
-    return True, "thrust-exponent and speed-exponent DETECTED"
+    return True, " ".join(entry["name"] for entry in spec["mutants"]) + " DETECTED"
 
 
 def main():

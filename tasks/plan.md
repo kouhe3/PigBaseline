@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=13 | status=done | date=2026-12-04
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=14 | status=done | date=2026-12-04
 
 ## 范围
 
@@ -118,3 +118,15 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 
 结果：F86 / F87。MotorWheel 的逐步施力律闭合；负例从"关环境"升级为"改实现"。
 
+
+## Round 14
+
+- [x] 预注册：四类动力件的逐步律都能对拍；负例仍用真实 IL 变异
+- [x] call-site 钩扩到 `Bellows`/`Rocket`/`FanPropeller`（Fan 取最后一个 `AddForceAtPosition`，跳过 rotor 回推分支）
+- [x] `Force` 日志补 `since`/`fdir`/`m_boostForce`/`m_ignitionTime`/`m_boostDuration`/`m_boostEndDuration`/`m_forceDirection`
+- [x] 输入原语 `touch=<idx|all>`：Bellows/Rocket 只有 `OnTouch` 才点火，`ActivateAllPoweredParts` 不够
+- [x] `force_check.py` 按类分支、支持多日志；语料 C6（Rocket/MotorWheel）、`Level_05`（Bellows）、plane（Fan）
+- [x] 发现并修正 F88：`rocket_factor` 的 clamp 原版没有
+- [x] `pigpatch mutate` 加 `bellows-window`（0.5→0.45），三个变异全部被判 FAIL
+
+结果：F88 / F89，施力件只剩 Fan 的 Left/rotor 分支未测。
