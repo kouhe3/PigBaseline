@@ -137,14 +137,23 @@ bench 的输入是「case + 两份 canonical document」，输出是契约级判
 | PigProbe（运行时） | oracle-side canonical dumper（待扩到 joint/collider/material） |
 | 校准 harness | solver 语义基准，给 `D` 类容差定标 |
 
-## 10. 未定项
+## 10. 候选接入
+
+候选实现（BPLE、重写、任意分支）对同一 case 只需产出：
+
+- `canonical.json`：本文件 §3 的 schema，`python tools/bench/validate.py <doc>` 必须 VALID；
+- 可选 `trace.json`：`settle` / `drive` 的样本（§3.7）。
+
+候选不需要是 Unity，也不需要与 oracle 同引擎；bench 用 `compare.py` / `compare_trace.py` 对照 oracle 的同一 case。
+
+## 11. 未定项
 
 - 重写侧的 body id 对齐规则（路径 vs 输入索引）。
 - 跨物理引擎时 `settle`/`drive` 的容差如何按 case 定标。
 - joint 创建顺序是否影响求解器结果（影响 `S` 类）。
 - 是否需要把 layer collision matrix 纳入 globals。
 
-## 11. 实现缺口（oracle-side dumper）
+## 12. 实现缺口（oracle-side dumper）
 
 当前 PigProbe 只 dump `parts` 与 Rigidbody（mass/drag/y/vy/vx）。要满足 schema，还需：
 
