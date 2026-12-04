@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=12 | status=done | date=2026-12-04
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=13 | status=done | date=2026-12-04
 
 ## 范围
 
@@ -107,4 +107,14 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] 报告 `--json` + 退出码：0 全过、1 有 FAIL、3 有 SKIP（缺游戏/缺 Git Bash）
 
 结果：跑一条命令就能覆盖静态仪器与 1.1 运行时 case；耗时 static ~13 s、game ~2.7 min。
+
+## Round 13
+
+- [x] 预注册：MotorWheel 的逐步施力律能否在运行时对拍；判据 = `|F| = thrust·maxF·sqrt(1−v·right/maxV)` 与游戏交给 PhysX 的力在 1e-4 内一致；负例 = 改坏 IL 常量后必须 FAIL
+- [x] `pigpatch` 加 call-site 钩：在 `Rigidbody::AddForceAtPosition` 的实参处插入 `stloc/ldloc` 序列，取到力向量（新增 `PigProbe.Force`）
+- [x] `tools/game/force_check.py`：复算公式 + ramp（`timer` 步进、`thrust=timer^0.4`），带 `--mutant` 与 `--selftest`
+- [x] `pigpatch mutate`：`thrust-exponent`（0.4→0.45）与 `speed-exponent`（0.5→0.6）两个真实 IL 变异
+- [x] suite 增加 `force-law`（必须 PASS）与 `mutant-detected`（两个变异都必须被判 FAIL，跑完按 sha256 还原）
+
+结果：F86 / F87。MotorWheel 的逐步施力律闭合；负例从"关环境"升级为"改实现"。
 

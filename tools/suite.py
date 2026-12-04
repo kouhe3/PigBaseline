@@ -29,6 +29,10 @@ PROBE_LOG = PROBE / "game11" / "pigprobe.log"
 OUT = PROBE / "out" / "suite"
 EXPECTATIONS = REPO / "tools" / "fixtures" / "suite-expectations.json"
 APPEND_ONLY = Path.home() / ".omp" / "agent" / "skills" / "face-spaghetti" / "scripts" / "append-only-check.sh"
+MANAGED = PROBE / "game11" / "BadPiggies_Data" / "Managed"
+GAME_DLL = MANAGED / "Assembly-CSharp.dll"
+DLL_BACKUP = MANAGED / "Assembly-CSharp.dll.suite-backup"
+PIGPATCH = REPO / "tools" / "game" / "patch" / "bin" / "Release" / "net10.0" / "pigpatch.exe"
 
 PY = sys.executable
 UNITYPY = ["uv", "run", "--no-project", "--with", "UnityPy"]
@@ -52,6 +56,7 @@ STATIC = [
     ("bench-compare-trace", [PY, "tools/bench/compare_trace.py", "--selftest"]),
     ("bench-validate", [PY, "tools/bench/validate.py", "--selftest"]),
     ("game-power-check", [PY, "tools/game/power_check.py", "--selftest"]),
+    ("game-force-check", [PY, "tools/game/force_check.py", "--selftest"]),
 ]
 
 GAME = [
@@ -80,6 +85,26 @@ GAME = [
         "args": [
             "--dataset", "Driving_2xEEngine_Umbrella",
             "--trace", "150", "--drive", "10", "--isolate", "--wait", "400",
+        ],
+        "tag": "ds-Driving_2xEEngine_Umbrella",
+    },
+    {
+        "name": "force-law",
+        "kind": "force",
+        "args": [
+            "--dataset", "Driving_2xEEngine_Umbrella",
+            "--trace", "60", "--drive", "10", "--isolate", "--wait", "400",
+            "--fps", "50", "--target", "200",
+        ],
+        "tag": "ds-Driving_2xEEngine_Umbrella",
+    },
+    {
+        "name": "mutant-detected",
+        "kind": "mutant",
+        "args": [
+            "--dataset", "Driving_2xEEngine_Umbrella",
+            "--trace", "60", "--drive", "10", "--isolate", "--wait", "400",
+            "--fps", "50", "--target", "200",
         ],
         "tag": "ds-Driving_2xEEngine_Umbrella",
     },
@@ -254,6 +279,61 @@ def game_power():
     return code == 0, output.splitlines()[0] if output else ""
 
 
+def game_force(spec, save):
+    out_dir = OUT / spec["name"]
+    code, output = run(case_command(spec, out_dir, save), 180)
+    if code != 0:
+        return False, f"runner rc={code}: {output.splitlines()[-1] if output else ''}"
+    code, output = run([PY, "tools/game/force_check.py", str(PROBE_LOG)], 60)
+    if code != 0:
+        return False, "native: " + (output.splitlines()[0] if output else "no output")
+    native = output.splitlines()[0]
+    for kind in ("ramp", "force"):
+        code, output = run([PY, "tools/game/force_check.py", str(PROBE_LOG), "--mutant", kind], 60)
+        if code != 0:
+            return False, f"mutant {kind} not detected: {output.splitlines()[0] if output else ''}"
+    return True, native + "; ramp+force mutants DETECTED"
+
+
+def file_hash(path):
+    import hashlib
+
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def restore_player():
+    """Undo a mutant left behind by an interrupted run."""
+    if not DLL_BACKUP.exists() or not GAME_DLL.exists():
+        return
+    if file_hash(GAME_DLL) != file_hash(DLL_BACKUP):
+        shutil.copyfile(DLL_BACKUP, GAME_DLL)
+        print("restored Assembly-CSharp.dll after an interrupted mutant run")
+
+
+def game_mutant(spec, save):
+    if not PIGPATCH.exists():
+        return False, f"missing {PIGPATCH}"
+    shutil.copyfile(GAME_DLL, DLL_BACKUP)
+    try:
+        for mutant in ("thrust-exponent", "speed-exponent"):
+            code, output = run([PIGPATCH, "mutate", GAME_DLL, mutant], 120)
+            if code != 0:
+                return False, f"mutate {mutant} rc={code}: {output.splitlines()[-1] if output else ''}"
+            out_dir = OUT / f"{spec['name']}-{mutant}"
+            code, output = run(case_command(spec, out_dir, save), 180)
+            if code != 0:
+                return False, f"runner rc={code} after {mutant}"
+            code, output = run([PY, "tools/game/force_check.py", str(PROBE_LOG)], 60)
+            if code == 0:
+                return False, f"mutant {mutant} NOT detected ({output.splitlines()[0] if output else ''})"
+            shutil.copyfile(DLL_BACKUP, GAME_DLL)
+    finally:
+        shutil.copyfile(DLL_BACKUP, GAME_DLL)
+    if file_hash(GAME_DLL) != file_hash(DLL_BACKUP):
+        return False, "restore failed"
+    return True, "thrust-exponent and speed-exponent DETECTED"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", choices=("static", "game"), help="run one half only")
@@ -289,6 +369,7 @@ def main():
                 results.append(("append-only", "PASS" if code == 0 else "FAIL", output.splitlines()[-1] if output else "", time.time() - start))
 
     if args.only != "static" and (args.case is None or args.case in {spec["name"] for spec in GAME} or args.case == "power-chain"):
+        restore_player()
         if not PLAYER.exists():
             results.append(("game", "SKIP", f"missing {PLAYER}", 0.0))
         else:
@@ -300,6 +381,10 @@ def main():
                 kill_player()
                 if spec["kind"] == "load":
                     ok, detail = game_load(spec, save, expected, args.write)
+                elif spec["kind"] == "force":
+                    ok, detail = game_force(spec, save)
+                elif spec["kind"] == "mutant":
+                    ok, detail = game_mutant(spec, save)
                 else:
                     ok, detail = game_determinism(spec, save)
                 results.append((spec["name"], "PASS" if ok else "FAIL", detail, time.time() - start))
