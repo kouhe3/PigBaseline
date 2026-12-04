@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` + `uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check` + `uv run --no-project --with UnityPy python tools/assets/gamedata.py --check` + `python tools/il/forces.py --check` + `uv run --no-project --with UnityPy python tools/il/rope_spring.py --check` + `python tools/game/power_check.py --selftest` | round=11 | status=done | date=2026-12-04
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=12 | status=done | date=2026-12-04
 
 ## 范围
 
@@ -98,4 +98,13 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] `power_check.py` + `INIT` 钩子：把动力件的 `m_maximumForce`/`m_maximumSpeed` 对到 IL 公式与真实组件功率；两个数据集 PASS
 
 结果：F84 / F85。动力件开关可以进 drive 层；施力件的数值面从 L2 升到 L3，逐步施力律仍 unmeasured。
+
+## Round 12
+
+- [x] 一键测试 `tools/suite.py`：static 19 条（门禁 + append-only）+ game 5 条（2 个 load、drive 正例、drive 负例、施力链）
+- [x] 期望值外置：`tools/fixtures/suite-expectations.json` 由 `--write` 从探针运行录制（lvl60 9/9/9、ds-driving 20/30/21），`--check` 逐项比对
+- [x] 负例按预期被拒：`drive-unpinned` 期望 FAIL，若变 PASS 整轮失败
+- [x] 报告 `--json` + 退出码：0 全过、1 有 FAIL、3 有 SKIP（缺游戏/缺 Git Bash）
+
+结果：跑一条命令就能覆盖静态仪器与 1.1 运行时 case；耗时 static ~13 s、game ~2.7 min。
 
