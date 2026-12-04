@@ -319,7 +319,7 @@ def rocket_factor(t, ignition, duration, end):
         return 0.0
     if t <= ignition + duration:
         return 1.0
-    return max(0.0, 1 - (t - ignition - duration) / end)
+    return 1 - (t - ignition - duration) / end
 
 
 def bellows_factor(t):
@@ -381,6 +381,7 @@ def cases():
         "rocket_factor_t0": rocket_factor(0, 1, 3, 1),
         "rocket_factor_t2": rocket_factor(2, 1, 3, 1),
         "rocket_factor_t4_5": rocket_factor(4.5, 1, 3, 1),
+        "rocket_factor_t5_2": rocket_factor(5.2, 1, 3, 1),
         "bellows_factor_t0_25": bellows_factor(0.25),
         "bellows_force_t0_25": bellows_factor(0.25) * 30,
         "bellows_compression_t0_25": bellows_compression(0.25),

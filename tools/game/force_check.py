@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Check the MotorWheel per-step force law against the values the game hands to PhysX.
+"""Check the per-step propulsion laws against the force the game hands to PhysX.
 
-PigProbe logs `FORCE p<i> MotorWheel t=... fv=..,..,.. v=..,..,.. right=..,..,.. dir=..,..,.. thrust=.. maxF=.. maxV=.. timer=..`
-at the argument of `Rigidbody::AddForceAtPosition` in MotorWheel::FixedUpdate. This tool
-recomputes the force from the same step's inputs with `tools/il/forces.py`:
+PigProbe logs one `FORCE` line per application: the force vector it passed to
+`Rigidbody::AddForceAtPosition` plus the inputs of that same step. This tool recomputes
+the force from those inputs with `tools/il/forces.py` and compares:
 
-  speed   = dot(v, right)
-  force   = motor_force(thrust, maxF, speed, maxV)   along `dir`
+  MotorWheel    |F| = thrust * maxF * sqrt(1 - v.right / maxV),  thrust = timer ** 0.4
+  Bellows       |F| = bellows_factor(since) * m_boostForce
+  Rocket        |F| = rocket_factor(since, ignition, duration, end) * m_boostForce, speed-limited
+  FanPropeller  |F| = limit_force(maxF, v.fdir, maxV)  (rotors and Direction.Left are skipped:
+                their direction blend / raycast boost is not logged)
 
-and also checks the ramp (`timer` advances by the fixed step, `thrust == timer ** 0.4`).
-
-The engine writes float32, so the comparison uses a relative tolerance, not bit equality.
+The engine computes in float32, so the comparison is relative, not bit equality.
 
 Run:
   python tools/game/force_check.py probe/game11/pigprobe.log
+  python tools/game/force_check.py a.log b.log
   python tools/game/force_check.py probe/game11/pigprobe.log --mutant force   # must be DETECTED
   python tools/game/force_check.py --selftest
 """
@@ -30,88 +32,152 @@ import forces  # noqa: E402
 
 REL = 1e-4
 RAMP_REL = 1e-4
+VECTORS = ("fv", "v", "right", "dir", "fdir")
+SKIP = object()
 
 
 def numbers(text):
     return [float(item) for item in text.split(",")]
 
 
-def parse(text):
+def dot(left, right):
+    return sum(a * b for a, b in zip(left, right))
+
+
+def length(vector):
+    return math.sqrt(dot(vector, vector))
+
+
+def unit(vector):
+    size = length(vector)
+    return [value / size for value in vector] if size else None
+
+
+def parse(paths):
     rows = []
-    for line in text.splitlines():
-        line = line.strip()
-        if not line.startswith("FORCE p"):
-            continue
-        fields = line.split()
-        row = {"part": fields[1], "class": fields[2]}
-        for field in fields[3:]:
-            key, _, raw = field.partition("=")
-            if key in ("fv", "v", "right", "dir"):
-                if "," in raw:
-                    row[key] = numbers(raw)
+    for path in paths:
+        for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line.startswith("FORCE p"):
                 continue
-            try:
-                row[key] = float(raw)
-            except ValueError:
-                continue
-        if all(key in row for key in ("fv", "v", "right", "dir", "thrust", "maxF", "maxV", "timer")):
+            fields = line.split()
+            row = {"part": fields[1], "class": fields[2]}
+            for field in fields[3:]:
+                key, _, raw = field.partition("=")
+                if key in VECTORS:
+                    if "," in raw:
+                        row[key] = numbers(raw)
+                    continue
+                try:
+                    row[key] = float(raw)
+                except ValueError:
+                    row[key] = raw
             rows.append(row)
     return rows
 
 
-def law(row, exponent=0.4, force_scale=1.0):
-    """Return (expected force along dir, expected thrust) for one logged step."""
-    thrust = math.pow(row["timer"], exponent)
-    speed = sum(a * b for a, b in zip(row["v"], row["right"]))
-    magnitude = forces.motor_force(thrust * force_scale, row["maxF"], speed, row["maxV"])
-    return magnitude, thrust
+def expected(row, exponent=0.4):
+    """Return (force vector, expected thrust) for one logged application, or SKIP."""
+    kind = row["class"]
+    thrust = None
+    if kind == "MotorWheel":
+        if "dir" not in row or "right" not in row:
+            return SKIP
+        thrust = math.pow(row["timer"], exponent)
+        speed = dot(row["v"], row["right"])
+        magnitude = forces.motor_force(thrust, row["maxF"], speed, row["maxV"])
+        direction = unit(row["dir"])
+    elif kind == "Bellows":
+        if "fdir" not in row or "since" not in row:
+            return SKIP
+        factor = forces.bellows_factor(row["since"])
+        magnitude = factor * row["m_boostForce"] * length(row["fdir"])
+        direction = unit(row["fdir"])
+    elif kind == "Rocket":
+        if "fdir" not in row or "since" not in row:
+            return SKIP
+        factor = forces.rocket_factor(
+            row["since"], row["m_ignitionTime"], row["m_boostDuration"], row["m_boostEndDuration"]
+        )
+        magnitude = forces.limit_force(factor * row["m_boostForce"], dot(row["v"], row["fdir"]), row["maxV"])
+        direction = unit(row["fdir"])
+    elif kind == "FanPropeller":
+        if "fdir" not in row or row.get("m_isRotor", 0) != 0 or row.get("m_forceDirection") == "Left":
+            return SKIP
+        magnitude = forces.limit_force(row["maxF"], dot(row["v"], row["fdir"]), row["maxV"])
+        magnitude *= length(row["fdir"])
+        direction = unit(row["fdir"])
+    else:
+        return SKIP
+    if direction is None:
+        return SKIP
+    return [magnitude * value for value in direction], thrust
 
 
-def check(rows, exponent=0.4, force_scale=1.0):
+def check(rows, force_scale=1.0, exponent=0.4):
     problems = []
+    used = 0
     for index, row in enumerate(rows):
-        direction = row["dir"]
-        length = math.sqrt(sum(value * value for value in direction))
-        if length == 0:
+        result = expected(row, exponent)
+        if result is SKIP:
             continue
-        applied = sum(a * b for a, b in zip(row["fv"], direction)) / length
-        expected, thrust = law(row, exponent, force_scale)
-        if not math.isclose(applied, expected, rel_tol=REL, abs_tol=1e-4):
-            problems.append(f"line {index} {row['part']}: force {applied:.6g} != {expected:.6g}")
-        if not math.isclose(row["thrust"], thrust, rel_tol=RAMP_REL, abs_tol=1e-6):
+        predicted, thrust = result
+        used += 1
+        wanted = [value * force_scale for value in predicted]
+        if not all(math.isclose(a, b, rel_tol=REL, abs_tol=1e-4) for a, b in zip(row["fv"], wanted)):
+            problems.append(
+                f"line {index} {row['part']} {row['class']}: force "
+                f"({row['fv'][0]:.6g},{row['fv'][1]:.6g},{row['fv'][2]:.6g}) != "
+                f"({wanted[0]:.6g},{wanted[1]:.6g},{wanted[2]:.6g})"
+            )
+        if thrust is not None and not math.isclose(row["thrust"], thrust, rel_tol=RAMP_REL, abs_tol=1e-6):
             problems.append(f"line {index} {row['part']}: thrust {row['thrust']:.6g} != {thrust:.6g}")
-    return problems
+    return problems, used
 
 
 def ramp_gaps(rows, step=0.02):
     problems = []
     for previous, current in zip(rows, rows[1:]):
-        if previous["part"] != current["part"]:
+        if previous["part"] != current["part"] or "timer" not in previous or "timer" not in current:
             continue
         delta = current["t"] - previous["t"]
         if delta <= 0 or delta > step * 1.5:
             continue
-        expected = min(1.0, previous["timer"] + delta)
-        if not math.isclose(current["timer"], expected, rel_tol=1e-3, abs_tol=1e-4):
-            problems.append(
-                f"{current['part']} t={current['t']:.3f}: timer {current['timer']:.6g} != {expected:.6g}"
-            )
+        wanted = min(1.0, previous["timer"] + delta)
+        if not math.isclose(current["timer"], wanted, rel_tol=1e-3, abs_tol=1e-4):
+            problems.append(f"{current['part']} t={current['t']:.3f}: timer {current['timer']:.6g} != {wanted:.6g}")
     return problems
+
+
+def synth(kind, **fields):
+    """Build a FORCE row whose force vector satisfies the law, for the self-test."""
+    row = {"part": "1", "class": kind, "t": 1.0, **fields}
+    predicted, thrust = expected(row)
+    row["fv"] = predicted
+    if thrust is not None:
+        row["thrust"] = thrust
+    return row
 
 
 SELFTEST_ROWS = [
     {
-        "part": "1", "class": "MotorWheel", "fv": [43.4874878, 0.0, 0.0],
+        "part": "1", "class": "MotorWheel", "t": 4.88,
+        "fv": [43.4874878, 0.0, 0.0],
         "v": [2.42244959, -0.004224759, 0.0], "right": [0.9989675, 0.0454298966, 0.0],
         "dir": [1.0, 0.0, 0.0], "thrust": 0.679068267, "maxF": 68.19972, "maxV": 20.4599171,
-        "timer": 0.380000025, "t": 4.88,
+        "timer": 0.380000025,
     },
     {
-        "part": "1", "class": "MotorWheel", "fv": [44.2253456, 0.0, 0.0],
+        "part": "1", "class": "MotorWheel", "t": 4.9,
+        "fv": [44.2253456, 0.0, 0.0],
         "v": [2.55875421, -0.005832471, 0.0], "right": [0.9977076, 0.06767254, 0.0],
         "dir": [1.0, 0.0, 0.0], "thrust": 0.693144858, "maxF": 68.19972, "maxV": 20.4599171,
-        "timer": 0.400000036, "t": 4.9,
+        "timer": 0.400000036,
     },
+    synth("Bellows", since=0.25, m_boostForce=30.0, fdir=[0.0, 1.0, 0.0], v=[0.0, 0.0, 0.0]),
+    synth("Rocket", since=3.4, m_boostForce=50.0, m_ignitionTime=1.0, m_boostDuration=3.0,
+          m_boostEndDuration=1.0, maxV=18.0, fdir=[1.0, 0.0, 0.0], v=[2.0, 0.0, 0.0]),
+    synth("FanPropeller", maxF=41.62158, maxV=17.99852, fdir=[1.0, 0.0, 0.0], v=[3.0, 0.0, 0.0]),
 ]
 
 
@@ -124,33 +190,41 @@ def selftest():
         print(f"SELFTEST {label}: {'ok' if ok else 'MISMATCH'} ({len(problems)} problem(s))")
         failures += 0 if ok else 1
 
-    expect("logged lines", check(SELFTEST_ROWS), False)
+    problems, used = check(SELFTEST_ROWS)
+    print(f"SELFTEST coverage: {used} of {len(SELFTEST_ROWS)} rows checked")
+    expect("logged lines", problems, False)
     expect("ramp gaps", ramp_gaps(SELFTEST_ROWS), False)
-    expect("ramp exponent mutant", check(SELFTEST_ROWS, exponent=0.45), True)
-    expect("force scale mutant", check(SELFTEST_ROWS, force_scale=1.05), True)
-    broken = [dict(SELFTEST_ROWS[1], timer=0.6)]
-    expect("timer mutant", ramp_gaps(SELFTEST_ROWS[:1] + broken), True)
+    expect("force scale mutant", check(SELFTEST_ROWS, force_scale=1.05)[0], True)
+    expect(
+        "ramp exponent mutant",
+        check([dict(row, thrust=row["thrust"] * 1.05) for row in SELFTEST_ROWS if "thrust" in row])[0],
+        True,
+    )
+    expect("timer mutant", ramp_gaps([SELFTEST_ROWS[0], dict(SELFTEST_ROWS[1], timer=0.6)]), True)
+    expect("moved force", check([dict(row, fv=[value * 1.05 for value in row["fv"]]) for row in SELFTEST_ROWS])[0], True)
     print("SELFTEST OK" if not failures else "SELFTEST FAIL")
     return 1 if failures else 0
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("log", nargs="?")
+    parser.add_argument("logs", nargs="*")
     parser.add_argument("--mutant", choices=("ramp", "force"), help="run a deliberately wrong law (must be DETECTED)")
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         return selftest()
-    if not args.log:
+    if not args.logs:
         parser.error("log or --selftest is required")
-    rows = parse(Path(args.log).read_text(encoding="utf-8", errors="replace"))
+    rows = parse(args.logs)
     if len(rows) < 2:
         print(f"FAIL no FORCE lines ({len(rows)})")
         return 1
-    exponent = 0.45 if args.mutant == "ramp" else 0.4
     scale = 1.05 if args.mutant == "force" else 1.0
-    problems = check(rows, exponent, scale) + ramp_gaps(rows)
+    exponent = 0.45 if args.mutant == "ramp" else 0.4
+    problems, used = check(rows, scale, exponent)
+    problems += ramp_gaps(rows)
+    classes = sorted({row["class"] for row in rows if expected(row, exponent) is not SKIP})
     if args.mutant:
         if problems:
             print(f"DETECTED {args.mutant} mutant ({len(problems)} problem(s))")
@@ -164,8 +238,10 @@ def main():
         for problem in problems[:10]:
             print(f"  {problem}")
         return 1
-    parts = sorted({row["part"] for row in rows})
-    print(f"PASS lines={len(rows)} parts={','.join(parts)}")
+    if used == 0:
+        print(f"FAIL no checkable FORCE lines ({len(rows)} rows)")
+        return 1
+    print(f"PASS lines={used}/{len(rows)} classes={','.join(classes)}")
     return 0
 
 

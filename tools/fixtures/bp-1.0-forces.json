@@ -15,6 +15,7 @@
     "rocket_factor_t0": 0.0,
     "rocket_factor_t2": 1.0,
     "rocket_factor_t4_5": 0.5,
+    "rocket_factor_t5_2": -0.20000000000000018,
     "tnt_impulse_d2": 8.838834764831843,
     "tnt_impulse_d2_mass0_2": 4.419417382415921
   },
