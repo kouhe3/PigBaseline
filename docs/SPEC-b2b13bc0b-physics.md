@@ -10,6 +10,7 @@
 | 被测程序集 | `oracle/bp-1.0.0-pc/BadPiggies_Data/Managed/Assembly-CSharp.dll`（471,552 字节，sha256 见 `docs/facts.md` F05 链路） |
 | IL 基座 | `ilspycmd 10.1.1.8388 -il` 整库转储：121,197 行 / **2,142** 个 `Class::Method` 块（缓存 `probe/out/il/Assembly-CSharp-d37b9bf7.il`） |
 | 数据基座 | `mainData`（TimeManager / PhysicsManager / BuildSettings / GameData）、`sharedassets0.assets`（33 个 `Part_*` prefab）、215 个 sharedassets/level 文件（Rope 扫描） |
+| 引擎校准 | Unity 3.5.6f4 校准 player（`tools/unity/calibration`）：`v ← (v + g·dt)·(1 − drag·dt)`，drag 10 终速 −0.7848 m/s（F65）；游戏本体是 3.5.6f2，工具链是 f4 | 阻尼/终速应按离散式算 |
 | 版本轴旁证 | `bp-1.1.0-pc`（3.5.6f4，281 文件）、`bp-1.2.0-pc`（3.5.6f4，360）、`bp-1.3.0-pc`（4.1.2f1，2,793 方法）、`bp-1.5.0-pc`（4.2.1f4，88）、`bp-1.5.1-pc`（4.2.1f4，3,219）；物理 IL diff 见 F58（1.5.0→1.5.1 零差异） |
 | 不用作基座 | BPLE 2.4.x（F06，属 mod 层）；PigForge 参考工程（仅 L1 对照） |
 | 等级口径 | F38：`L2` = 自有工具读取/解析游戏产物；`L3` = 运行游戏或安装器 |
@@ -71,6 +72,8 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | 出界/掉落清理 | 1.0 IL 无出界销毁路径（F48），且无运行时观测通道 | 用 F63 的 9 个沙袋关卡做运行时观测 |
 | RESET 与质量守恒 | 需要运行时状态序列（日志/断点） | 接入真机日志或断点；L3 通道 |
 | 任何「玩家可见」结论 | 无实机通道，最高只到 L2 | 需要 L4 观测 |
+| 关节断裂语义 | 校准测试首轮不一致（F66），断裂是力阈值还是冲量阈值未定 | 每关节独立场景重测，配合接触事件日志 |
+| 弹簧几何 | 校准几何与原版 prefab 的 anchor 不同（F68），只有方向性 | 按 F34 重建锚点后重测 |
 | 1.3+ 的 GameData（关节强度） | 1.3.0 起用 1.0 布局解析失败；Extreme 在 1.2.0 已从 15 改为 18，后续版本未知 | 按各版本 GUIStyle 布局重解 GameData |
 
 ## 5. 失效条件
