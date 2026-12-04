@@ -173,6 +173,74 @@ IL_CHECKS = {
         ("mul", None),
         ("callvirt", "Rigidbody::AddForce("),
     ],
+    "Balloon::.ctor": [
+        ("ldc.r4", "10"),
+        ("stfld", "Balloon::m_force"),
+        ("ldc.r4", "10"),
+        ("stfld", "Balloon::m_maximumSpeed"),
+        ("ldc.i4.1", None),
+        ("stfld", "Balloon::m_inWorldCoordinates"),
+        ("call", "Vector3::get_up"),
+        ("stfld", "Balloon::m_direction"),
+        ("ldc.i4.1", None),
+        ("stfld", "Balloon::m_numberOfBalloons"),
+    ],
+    "Balloon::FixedUpdate": [
+        ("ldfld", "Balloon::m_force"),
+        ("ldfld", "Balloon::m_direction"),
+        ("call", "Balloon::LimitForceForSpeed"),
+        ("call", "Component::get_rigidbody"),
+        ("ldfld", "Balloon::m_direction"),
+        ("call", "Vector3::op_Multiply"),
+        ("callvirt", "Rigidbody::AddForce"),
+    ],
+    "Balloon::LimitForceForSpeed": [
+        ("ldc.r4", "1"),
+        ("call", "Vector3::get_magnitude"),
+        ("add", None),
+        ("ldfld", "Balloon::m_maximumSpeed"),
+        ("sub", None),
+        ("div", None),
+        ("ret", None),
+    ],
+    "Balloon::Initialize": [
+        ("ldc.r4", "0.8"),
+        ("ldc.r4", "1.2"),
+        ("call", "Random::Range"),
+        ("mul", None),
+        ("add", None),
+        ("callvirt", "SpringJoint::set_maxDistance"),
+        ("call", "Vector3::get_up"),
+        ("ldc.r4", "-0.5"),
+        ("call", "Vector3::op_Multiply"),
+        ("callvirt", "Joint::set_anchor"),
+    ],
+    "Sandbag::Drop": [
+        ("ldc.r4", "5"),
+        ("call", "Vector3::get_up"),
+        ("call", "Vector3::op_Multiply"),
+        ("ldc.i4.1", None),
+        ("callvirt", "Rigidbody::AddForce"),
+        ("ldc.r4", "-4"),
+        ("call", "Vector3::get_up"),
+        ("call", "Vector3::op_Multiply"),
+        ("ldc.i4.1", None),
+        ("callvirt", "Rigidbody::AddForce"),
+    ],
+}
+
+# Constant written straight to one setter: (method -> setter -> constants).
+SETTER_CHECKS = {
+    "Balloon::Initialize": {
+        "SpringJoint::set_minDistance(": [0.0],
+        "SpringJoint::set_spring(": [100.0],
+        "SpringJoint::set_damper(": [10.0],
+        "SphereCollider::set_radius(": [0.5],
+        "Rigidbody::set_mass(": [0.1],
+        "Rigidbody::set_drag(": [2.0],
+        "Rigidbody::set_angularDrag(": [0.5],
+        "Rigidbody::set_constraints(": [48],
+    },
 }
 
 CONSTANT_CHECKS = {
@@ -184,6 +252,9 @@ CONSTANT_CHECKS = {
     "Part_TNT_01_SET": {"class": "TNT", "m_explosionImpulse": 25.0, "m_explosionRadius": 8.0, "m_triggerSpeed": 4.0},
     "Part_Rocket_01_SET": {"class": "Rocket", "m_boostForce": 50.0, "m_ignitionTime": 1.0, "m_boostDuration": 3.0, "m_boostEndDuration": 1.0, "m_maximumSpeed": 18.0},
     "Part_CokeBottle_01_SET": {"class": "Rocket", "m_boostForce": 35.0, "m_ignitionTime": 1.0, "m_boostDuration": 1.0, "m_boostEndDuration": 0.5, "m_maximumSpeed": 10.0},
+    "Part_Balloon_01_SET": {"class": "Balloon", "m_force": 11.5, "m_maximumSpeed": 10.0, "m_numberOfBalloons": 1},
+    "Part_Balloons2_01_SET": {"class": "Balloon", "m_force": 11.5, "m_maximumSpeed": 10.0, "m_numberOfBalloons": 2},
+    "Part_Balloons3_01_SET": {"class": "Balloon", "m_force": 11.5, "m_maximumSpeed": 10.0, "m_numberOfBalloons": 3},
 }
 
 
@@ -293,8 +364,8 @@ def report():
     return {"constants": collect_constants(), "cases": cases()}
 
 
-def check_il(assembly, checks=None):
-    """Return one message per method whose instruction subsequence no longer matches."""
+def check_il(assembly, checks=None, setters=None):
+    """Return one message per method whose instruction sequence or setter constant drifted."""
     missing = []
     for name, sequence in (checks or IL_CHECKS).items():
         try:
@@ -305,6 +376,16 @@ def check_il(assembly, checks=None):
         problem = ilcode.require(insns, name, sequence)
         if problem:
             missing.append(problem)
+    for name, spec in (setters or SETTER_CHECKS).items():
+        try:
+            insns = assembly.method(name)
+        except ilcode.DumpMissing as exc:
+            missing.append(str(exc))
+            continue
+        for setter, want in spec.items():
+            got = [value for value, _ in ilcode.constants_before(insns, setter)]
+            if got != want:
+                missing.append(f"{name}: {setter} {got} != {want}")
     return missing
 
 
@@ -356,6 +437,11 @@ def main():
         ]
         if not check_il(assembly, broken):
             print("SELFTEST FAIL: mutated IL constant still passed")
+            return 1
+        broken_setters = copy.deepcopy(SETTER_CHECKS)
+        broken_setters["Balloon::Initialize"]["Rigidbody::set_mass("] = [0.2]
+        if not check_il(assembly, setters=broken_setters):
+            print("SELFTEST FAIL: mutated setter constant still passed")
             return 1
         print("SELFTEST OK")
 

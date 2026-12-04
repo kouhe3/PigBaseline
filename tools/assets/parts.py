@@ -46,6 +46,7 @@ CLASS_FIELDS = {
     "Bellows": ["m_boostForce", "m_direction"],
     "TNT": ["m_explosionImpulse", "m_explosionRadius", "m_triggerSpeed"],
     "Spring": ["m_endPointPrefab"],
+    "Balloon": ["m_force", "m_maximumSpeed", "m_inWorldCoordinates", "m_direction", "m_numberOfBalloons"],
 }
 
 

@@ -19,6 +19,24 @@
     "tnt_impulse_d2_mass0_2": 4.419417382415921
   },
   "constants": {
+    "Part_Balloon_01_SET": {
+      "class": "Balloon",
+      "m_force": 11.5,
+      "m_maximumSpeed": 10.0,
+      "m_numberOfBalloons": 1
+    },
+    "Part_Balloons2_01_SET": {
+      "class": "Balloon",
+      "m_force": 11.5,
+      "m_maximumSpeed": 10.0,
+      "m_numberOfBalloons": 2
+    },
+    "Part_Balloons3_01_SET": {
+      "class": "Balloon",
+      "m_force": 11.5,
+      "m_maximumSpeed": 10.0,
+      "m_numberOfBalloons": 3
+    },
     "Part_Bellows_01_SET": {
       "class": "Bellows",
       "m_boostForce": 30.0
