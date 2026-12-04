@@ -72,6 +72,7 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | RESET 与质量守恒 | 需要运行时状态序列（日志/断点） | 接入真机日志或断点；L3 通道 |
 | 任何「玩家可见」结论 | 无实机通道，最高只到 L2 | 需要 L4 观测 |
 | 数据集 ↔ 关卡映射 | 预置车数据集已解析（F55-F56），但 `LevelManager.m_prebuiltContraption` 的生成 TypeTree 读不了 1.0 布局（差 12 字节，F57） | 按 1.0 布局重解 LevelManager，或扫 raw PPtr |
+| 1.3+ 的 GameData（关节强度） | 1.3.0 起用 1.0 布局解析失败；Extreme 在 1.2.0 已从 15 改为 18，后续版本未知 | 按各版本 GUIStyle 布局重解 GameData |
 
 ## 5. 失效条件
 
