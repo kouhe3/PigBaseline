@@ -22,6 +22,7 @@ PROJECT = REPO / "probe" / "unity" / "cal1"
 SOURCE = REPO / "tools" / "unity" / "calibration"
 PLAYER = PROJECT / "Build" / "calibration.exe"
 CSV = PROJECT / "Build" / "calibration.csv"
+CFG = PROJECT / "Build" / "calibration.cfg"
 
 
 def create_project():
@@ -58,9 +59,16 @@ def build():
     print(f"built {PLAYER}")
 
 
-def run():
+def write_cfg(pairs):
+    lines = [f"{key}={value}" for key, value in pairs]
+    CFG.write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
+
+
+def run(pairs):
     if not PLAYER.exists():
         raise SystemExit(f"missing {PLAYER}; build first")
+    if pairs:
+        write_cfg(pairs)
     if CSV.exists():
         CSV.unlink()
     subprocess.run([str(PLAYER)], cwd=str(PLAYER.parent))
@@ -73,11 +81,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--build-only", action="store_true")
     parser.add_argument("--run-only", action="store_true")
+    parser.add_argument("--cfg", action="append", default=[], metavar="KEY=VALUE")
     args = parser.parse_args()
+    pairs = [item.split("=", 1) for item in args.cfg]
     if not args.run_only:
         build()
     if not args.build_only:
-        run()
+        run(pairs)
     return 0
 
 

@@ -16,6 +16,12 @@ public static class BuildCal
         host.AddComponent<Calibration>();
         EditorApplication.SaveScene(scenePath, false);
 
+        PlayerSettings.defaultScreenWidth = 320;
+        PlayerSettings.defaultScreenHeight = 240;
+        PlayerSettings.defaultIsFullScreen = false;
+        PlayerSettings.displayResolutionDialog = ResolutionDialogSetting.Disabled;
+        PlayerSettings.runInBackground = true;
+
         string[] scenes = new string[] { scenePath };
         BuildPipeline.BuildPlayer(scenes, "Build/calibration.exe", BuildTarget.StandaloneWindows, BuildOptions.None);
 

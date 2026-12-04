@@ -1,31 +1,67 @@
-// Calibration runner for Unity 3.5.6 (C# 3.0, no LINQ/lambdas).
-// Writes calibration.csv next to the player exe and quits.
-// Parameters come from docs/facts.md: fixed step 0.02, solver 6, gravity -9.81,
-// bounce 2, sleep 0.01, maxAngular 7; drag test mass 1.1 / drag 10 (F03/F44).
+// Calibration runner for Unity 3.5.6 (C# 3.0).
+// Reads calibration.cfg next to the exe (key=value lines), runs one test,
+// writes calibration.csv and quits. One test per process keeps state clean.
+//
+//   test=drag   drag=10   mass=1.1   seconds=3
+//   test=spring mass=1.1  anchor=0.3  spring=30  seconds=3
+//   test=break  break_force=4.74  ramp=60  seconds=8
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using UnityEngine;
 
 public class Calibration : MonoBehaviour
 {
+    private Dictionary<string, string> cfg = new Dictionary<string, string>();
     private StreamWriter log;
-    private int phase;
     private float phaseStart;
     private GameObject a;
     private GameObject b;
     private Rigidbody ra;
-    private Rigidbody rb2;
+    private Rigidbody rb;
     private Joint joint;
-    private float maxSeparation;
-    private float minSeparation = 999f;
-    private float breakForce;
+    private string test = "drag";
+    private float seconds = 3f;
 
     private static string F(float value)
     {
         return value.ToString("0.000000", CultureInfo.InvariantCulture);
+    }
+
+    private float Get(string key, float fallback)
+    {
+        string raw;
+        if (!cfg.TryGetValue(key, out raw))
+        {
+            return fallback;
+        }
+        float parsed;
+        return float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed) ? parsed : fallback;
+    }
+
+    private string Root()
+    {
+        return Path.GetDirectoryName(Application.dataPath);
+    }
+
+    private void LoadConfig()
+    {
+        string path = Path.Combine(Root(), "calibration.cfg");
+        if (!File.Exists(path))
+        {
+            return;
+        }
+        string[] lines = File.ReadAllLines(path);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            int split = lines[i].IndexOf('=');
+            if (split <= 0)
+            {
+                continue;
+            }
+            cfg[lines[i].Substring(0, split).Trim()] = lines[i].Substring(split + 1).Trim();
+        }
     }
 
     private void Awake()
@@ -39,57 +75,64 @@ public class Calibration : MonoBehaviour
         Physics.sleepAngularVelocity = 0.01f;
         Physics.maxAngularVelocity = 7f;
         Physics.minPenetrationForPenalty = 0.001f;
-        string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "calibration.csv");
-        log = new StreamWriter(path, false);
-        log.WriteLine("test,step,time,value");
+
+        LoadConfig();
+        string t;
+        if (cfg.TryGetValue("test", out t))
+        {
+            test = t;
+        }
+        seconds = Get("seconds", 3f);
+
+        log = new StreamWriter(Path.Combine(Root(), "calibration.csv"), false);
+        log.WriteLine("test,step,time,value,extra");
+        log.WriteLine("config,0,0," + test + ",");
         log.Flush();
-        BeginDrag();
+
+        if (test == "drag")
+        {
+            BeginDrag();
+        }
+        else if (test == "spring")
+        {
+            BeginSpring();
+        }
+        else if (test == "break")
+        {
+            BeginBreak();
+        }
+        phaseStart = Time.time;
     }
 
     private void BeginDrag()
     {
-        phase = 0;
-        phaseStart = Time.time;
         a = GameObject.CreatePrimitive(PrimitiveType.Cube);
         a.transform.position = new Vector3(0f, 200f, 0f);
         ra = a.AddComponent<Rigidbody>();
-        ra.mass = 1.1f;
-        ra.drag = 10f;
-        ra.angularDrag = 10f;
-        ra.constraints = RigidbodyConstraints.FreezeRotation;
-    }
-
-    private void BeginDragTwo()
-    {
-        phase = 3;
-        phaseStart = Time.time;
-        a = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        a.transform.position = new Vector3(0f, 200f, 0f);
-        ra = a.AddComponent<Rigidbody>();
-        ra.mass = 1.1f;
-        ra.drag = 2f;
+        ra.mass = Get("mass", 1.1f);
+        ra.drag = Get("drag", 10f);
         ra.angularDrag = 10f;
         ra.constraints = RigidbodyConstraints.FreezeRotation;
     }
 
     private void BeginSpring()
     {
-        phase = 1;
-        phaseStart = Time.time;
+        float gap = Get("gap", 2f);
         a = GameObject.CreatePrimitive(PrimitiveType.Cube);
         a.transform.position = new Vector3(0f, 50f, 0f);
         ra = a.AddComponent<Rigidbody>();
-        ra.mass = 1.1f;
+        ra.mass = Get("mass", 1.1f);
         ra.drag = 0f;
         ra.constraints = RigidbodyConstraints.FreezeRotation;
         b = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        b.transform.position = new Vector3(0f, 52f, 0f);
-        rb2 = b.AddComponent<Rigidbody>();
-        rb2.mass = 0.3f;
-        rb2.isKinematic = true;
+        b.transform.position = new Vector3(0f, 50f + gap, 0f);
+        rb = b.AddComponent<Rigidbody>();
+        rb.mass = 0.3f;
+        rb.isKinematic = true;
+
         ConfigurableJoint cj = a.AddComponent<ConfigurableJoint>();
-        cj.connectedBody = rb2;
-        cj.anchor = Vector3.zero;
+        cj.connectedBody = rb;
+        cj.anchor = new Vector3(0f, -Get("anchor", 0.5f), 0f);
         cj.xMotion = ConfigurableJointMotion.Locked;
         cj.yMotion = ConfigurableJointMotion.Limited;
         cj.zMotion = ConfigurableJointMotion.Locked;
@@ -97,33 +140,29 @@ public class Calibration : MonoBehaviour
         cj.angularYMotion = ConfigurableJointMotion.Locked;
         cj.angularZMotion = ConfigurableJointMotion.Locked;
         SoftJointLimit limit = cj.linearLimit;
-        limit.limit = 0f;
-        limit.spring = 30f;
-        limit.bounciness = 0f;
+        limit.limit = Get("limit", 0f);
+        limit.spring = Get("spring", 30f);
+        limit.bounciness = Get("bounciness", 0f);
         cj.linearLimit = limit;
         joint = cj;
-        maxSeparation = 0f;
-        minSeparation = 999f;
     }
 
     private void BeginBreak()
     {
-        phase = 2;
-        phaseStart = Time.time;
         a = GameObject.CreatePrimitive(PrimitiveType.Cube);
         a.transform.position = new Vector3(0f, 40f, 0f);
         ra = a.AddComponent<Rigidbody>();
-        ra.mass = 1f;
+        ra.mass = Get("mass", 1f);
         ra.constraints = RigidbodyConstraints.FreezeRotation;
         b = GameObject.CreatePrimitive(PrimitiveType.Cube);
         b.transform.position = new Vector3(0f, 43f, 0f);
-        rb2 = b.AddComponent<Rigidbody>();
-        rb2.mass = 100f;
-        rb2.isKinematic = true;
+        rb = b.AddComponent<Rigidbody>();
+        rb.mass = 100f;
+        rb.isKinematic = true;
         FixedJoint fj = a.AddComponent<FixedJoint>();
-        fj.connectedBody = rb2;
-        breakForce = 2.369999885559082f + 2.369999885559082f;
-        fj.breakForce = breakForce;
+        fj.connectedBody = rb;
+        fj.breakForce = Get("break_force", 4.74f);
+        fj.breakTorque = float.PositiveInfinity;
         joint = fj;
     }
 
@@ -134,110 +173,43 @@ public class Calibration : MonoBehaviour
             return;
         }
         float elapsed = Time.time - phaseStart;
-        if (phase == 0 && ra != null)
+        if (test == "drag" && ra != null)
         {
-            log.WriteLine("drag," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(ra.velocity.y));
+            log.WriteLine("drag," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(ra.velocity.y) + ",");
             log.Flush();
-            if (elapsed > 3f)
+            if (elapsed > seconds)
             {
-                log.WriteLine("drag_terminal," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(ra.velocity.y));
-                UnityEngine.Object.Destroy(a);
-                BeginDragTwo();
+                log.WriteLine("drag_terminal," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(ra.velocity.y) + ",");
+                Done();
             }
         }
-        else if (phase == 3 && ra != null)
+        else if (test == "spring" && ra != null)
         {
-            log.WriteLine("drag2," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(ra.velocity.y));
+            float separation = a.transform.position.y - b.transform.position.y;
+            log.WriteLine("spring," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(separation) + "," + (joint == null ? "1" : "0"));
             log.Flush();
-            if (elapsed > 3f)
+            if (elapsed > seconds)
             {
-                log.WriteLine("drag2_terminal," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(ra.velocity.y));
-                UnityEngine.Object.Destroy(a);
-                BeginSpring();
+                log.WriteLine("spring_end," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(separation) + ",");
+                Done();
             }
         }
-        else if (phase == 1 && ra != null)
+        else if (test == "break" && ra != null)
         {
-            float separation = Vector3.Distance(a.transform.position, b.transform.position);
-            if (separation > maxSeparation) maxSeparation = separation;
-            if (separation < minSeparation) minSeparation = separation;
-            log.WriteLine("spring," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(separation));
-            log.Flush();
-            if (elapsed > 3f)
-            {
-                log.WriteLine("spring_range," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(minSeparation) + "|" + F(maxSeparation));
-                UnityEngine.Object.Destroy(a);
-                UnityEngine.Object.Destroy(b);
-                BeginBreak();
-            }
-        }
-        else if (phase == 4 && ra != null)
-        {
-            float force4 = elapsed * 200f;
-            ra.AddForce(new Vector3(0f, force4, 0f), ForceMode.Force);
-            bool broken4 = joint == null;
-            log.WriteLine("break2," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(force4) + "," + (broken4 ? "1" : "0"));
-            log.Flush();
-            if (broken4)
-            {
-                log.WriteLine("break2_threshold," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(force4));
-                log.Flush();
-                Finish();
-            }
-            else if (elapsed > 8f)
-            {
-                log.WriteLine("break2_timeout," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(force4));
-                log.Flush();
-                Finish();
-            }
-        }
-        else if (phase == 2 && ra != null)
-        {
-            // ramp the applied force until the fixed joint reports a break
-            float force = elapsed * 60f;
-            ra.AddForce(new Vector3(0f, force, 0f), ForceMode.Force);
+            float applied = Get("ramp", 60f) * elapsed;
+            ra.AddForce(new Vector3(0f, applied, 0f), ForceMode.Force);
             bool broken = joint == null;
-            log.WriteLine("break," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(force) + "," + (broken ? "1" : "0"));
+            log.WriteLine("break," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(applied) + "," + (broken ? "1" : "0"));
             log.Flush();
-            if (broken)
+            if (broken || elapsed > seconds)
             {
-                log.WriteLine("break_threshold," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(force));
-                log.Flush();
-                UnityEngine.Object.Destroy(a);
-                UnityEngine.Object.Destroy(b);
-                BeginBreakTwo();
-            }
-            else if (elapsed > 8f)
-            {
-                log.WriteLine("break_timeout," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(force));
-                log.Flush();
-                Finish();
+                log.WriteLine((broken ? "break_threshold" : "break_timeout") + "," + Time.frameCount + "," + F(Time.fixedTime) + "," + F(applied) + ",");
+                Done();
             }
         }
     }
 
-    private void BeginBreakTwo()
-    {
-        phase = 4;
-        phaseStart = Time.time;
-        a = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        a.transform.position = new Vector3(0f, 40f, 0f);
-        ra = a.AddComponent<Rigidbody>();
-        ra.mass = 1f;
-        ra.constraints = RigidbodyConstraints.FreezeRotation;
-        b = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        b.transform.position = new Vector3(0f, 43f, 0f);
-        rb2 = b.AddComponent<Rigidbody>();
-        rb2.mass = 100f;
-        rb2.isKinematic = true;
-        FixedJoint fj = a.AddComponent<FixedJoint>();
-        fj.connectedBody = rb2;
-        breakForce = 10f;
-        fj.breakForce = breakForce;
-        joint = fj;
-    }
-
-    private void Finish()
+    private void Done()
     {
         log.Flush();
         log.Close();
