@@ -5,7 +5,7 @@ The player must be a probe copy with PigProbe.dll and a patched Assembly-CSharp.
 (menu-controller build path + StartContraption exit hook).
 
 For each level the script writes pigdrive.txt (`load=<buildIndex>`, `dump=1`,
-`seed=<seed>`), restores a clean Progress.dat, runs the player headless for a
+`seed=<seed>`, optional `trace=<steps>`), restores a clean Progress.dat, runs the player headless for a
 bounded time, and copies `canonical.json` to the output directory.
 
 Run:
@@ -46,6 +46,7 @@ def main():
     parser.add_argument("--out", default=str(REPO / "probe" / "out" / "cases"))
     parser.add_argument("--seconds", type=float, default=25.0)
     parser.add_argument("--seed", type=int, default=12345)
+    parser.add_argument("--trace", type=int, default=0, help="fixed steps to record after the dump")
     parser.add_argument("--clean-save", help="Progress.dat to restore before each run")
     parser.add_argument("--save-name", default="Bad Piggies", help="LocalLow/Rovio/<save-name>")
     args = parser.parse_args()
@@ -58,13 +59,19 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     config = exe.parent / "pigdrive.txt"
     canonical = exe.parent / "canonical.json"
+    trace = exe.parent / "trace.json"
     clean = Path(args.clean_save) if args.clean_save else None
 
     for index in [int(item) for item in args.indices.split(",")]:
         restore(clean, args.save_name)
-        config.write_text(f"load={index}\ndump=1\nseed={args.seed}\n", encoding="utf-8", newline="\n")
+        lines = [f"load={index}", "dump=1", f"seed={args.seed}"]
+        if args.trace > 0:
+            lines.append(f"trace={args.trace}")
+        config.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         if canonical.exists():
             canonical.unlink()
+        if trace.exists():
+            trace.unlink()
         try:
             subprocess.run([str(exe), "-batchmode"], cwd=str(exe.parent), timeout=args.seconds)
         except subprocess.TimeoutExpired:
@@ -75,6 +82,10 @@ def main():
         target = out / f"lvl{index}.json"
         shutil.copyfile(canonical, target)
         print(f"{index} ok {target.stat().st_size} bytes")
+        if args.trace > 0 and trace.exists():
+            trace_target = out / f"lvl{index}.trace.json"
+            shutil.copyfile(trace, trace_target)
+            print(f"{index} trace {trace_target.stat().st_size} bytes")
     return 0
 
 

@@ -90,6 +90,8 @@ bench 的输入是「case + 两份 canonical document」，输出是契约级判
 - `events[]`：`{tick, kind: joint_break|part_detach|contraption_start|contraption_stop, payload}`。
 - `trace[]`：`{tick, time, bodies: [{id, pos, rot, lin_vel, ang_vel}]}`，仅 `settle`/`drive` 模式产出。
 
+`settle`/`drive` 另写 `trace.json`：`samples[]` 每项 `t`（相对 dump 时刻的 fixed 时间）与 `bodies[]{id, alive, pos, rot, vel, ang}`；用 `tools/bench/compare_trace.py` 按 fixed 步对齐、D 类容差比较（覆盖率 <98% 记 `UNMEASURED`）。
+
 ## 4. 排序与 id
 
 - 所有数组按 `id` 排序后比较；id 用路径或输入索引，不用运行时分配顺序。

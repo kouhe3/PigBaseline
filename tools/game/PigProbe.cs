@@ -39,6 +39,13 @@ public static class PigProbe
     static bool levelStarted;
     static UnityEngine.Object controllerPrefab;
     static int seed = 12345;
+    static int traceTicks;
+    static int traceSamples;
+    static bool traceActive;
+    static Component[] traceParts;
+    static StringBuilder traceBuffer;
+    static float lastFixedTime = -1f;
+    static float traceStartTime;
 
     static string LogPath()
     {
@@ -214,6 +221,10 @@ public static class PigProbe
                 else if (line.StartsWith("seed=", StringComparison.Ordinal))
                 {
                     int.TryParse(line.Substring(5), out seed);
+                }
+                else if (line.StartsWith("trace=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(6), out traceTicks);
                 }
             }
             Write("DRIVE config level=" + driveLevel + " autostart=" + driveAutostart);
@@ -867,6 +878,80 @@ public static class PigProbe
         string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "canonical.json");
         File.WriteAllText(path, b.ToString(), new UTF8Encoding(false));
         Write("DUMP wrote " + path + " bytes=" + b.Length.ToString(CultureInfo.InvariantCulture));
+        if (traceTicks > 0)
+        {
+            IList traceSource = Get(contraption, "Parts") as IList;
+            traceParts = new Component[traceSource == null ? 0 : traceSource.Count];
+            for (int i = 0; i < traceParts.Length; i++)
+            {
+                traceParts[i] = traceSource[i] as Component;
+            }
+            traceActive = true;
+            traceSamples = 0;
+            lastFixedTime = -1f;
+            traceStartTime = Time.fixedTime;
+            traceBuffer = new StringBuilder(1 << 16);
+            traceBuffer.Append("{\"meta\":{\"unity\":");
+            Str(traceBuffer, Application.unityVersion);
+            traceBuffer.Append(",\"seed\":").Append(seed.ToString(CultureInfo.InvariantCulture));
+            traceBuffer.Append(",\"ticks\":").Append(traceTicks.ToString(CultureInfo.InvariantCulture));
+            traceBuffer.Append("},\"samples\":[");
+        }
+    }
+
+    static void RecordTrace()
+    {
+        try
+        {
+            float fixedTime = Time.fixedTime;
+            if (fixedTime == lastFixedTime)
+            {
+                return;
+            }
+            lastFixedTime = fixedTime;
+            float relative = fixedTime - traceStartTime;
+            if (traceSamples > 0)
+            {
+                traceBuffer.Append(',');
+            }
+            traceSamples++;
+            traceBuffer.Append('{');
+            Key(traceBuffer, "t"); traceBuffer.Append(F(relative)); traceBuffer.Append(',');
+            Key(traceBuffer, "frame"); traceBuffer.Append(Time.frameCount.ToString(CultureInfo.InvariantCulture)); traceBuffer.Append(',');
+            Key(traceBuffer, "bodies"); traceBuffer.Append('[');
+            for (int i = 0; i < traceParts.Length; i++)
+            {
+                if (i > 0) traceBuffer.Append(',');
+                Component part = traceParts[i];
+                traceBuffer.Append('{');
+                Key(traceBuffer, "id"); Str(traceBuffer, "p" + i.ToString(CultureInfo.InvariantCulture)); traceBuffer.Append(',');
+                Key(traceBuffer, "alive"); traceBuffer.Append(part == null ? "false" : "true");
+                Rigidbody body = part == null ? null : part.rigidbody;
+                if (body != null)
+                {
+                    traceBuffer.Append(',');
+                    Key(traceBuffer, "pos"); Vec(traceBuffer, body.position); traceBuffer.Append(',');
+                    Key(traceBuffer, "rot"); Quat(traceBuffer, body.rotation); traceBuffer.Append(',');
+                    Key(traceBuffer, "vel"); Vec(traceBuffer, body.velocity); traceBuffer.Append(',');
+                    Key(traceBuffer, "ang"); Vec(traceBuffer, body.angularVelocity);
+                }
+                traceBuffer.Append('}');
+            }
+            traceBuffer.Append("]}");
+            if (traceSamples >= traceTicks)
+            {
+                traceActive = false;
+                traceBuffer.Append("]}");
+                string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "trace.json");
+                File.WriteAllText(path, traceBuffer.ToString(), new UTF8Encoding(false));
+                Write("TRACE wrote " + path + " samples=" + traceSamples.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+        catch (Exception error)
+        {
+            traceActive = false;
+            Write("TRACE ERR " + error.GetType().Name + " " + error.Message);
+        }
     }
 
     public static void Tick(object contraption)
@@ -910,6 +995,10 @@ public static class PigProbe
             {
                 levelStarted = true;
                 StartLevelContraption();
+            }
+            if (traceActive)
+            {
+                RecordTrace();
             }
             frames++;
             if (frames % Every != 0)
