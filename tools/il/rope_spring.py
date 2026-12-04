@@ -4,6 +4,9 @@ Run:
   python tools/il/rope_spring.py --check
   python tools/il/rope_spring.py --selftest
   python tools/il/rope_spring.py --json
+
+SOURCE_CHECKS quotes decompiled Rovio code: that part is Rovio's, not MIT.
+See NOTICE.md.
 """
 import argparse
 import copy

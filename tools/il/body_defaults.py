@@ -4,6 +4,9 @@
 Run:
   python tools/il/body_defaults.py --check
   python tools/il/body_defaults.py --selftest
+
+The patterns and type list match decompiled Rovio code: that part is Rovio's,
+not MIT. See NOTICE.md.
 """
 
 import argparse

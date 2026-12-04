@@ -4,6 +4,9 @@ Run:
   uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check
   ... --write-fixture
   ... --selftest
+
+The field list mirrors Rovio's serialized layout: that part is Rovio's, not
+MIT. See NOTICE.md.
 """
 import argparse
 import copy

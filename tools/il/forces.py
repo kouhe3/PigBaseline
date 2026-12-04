@@ -4,6 +4,9 @@ Run:
   python tools/il/forces.py --check
   python tools/il/forces.py --selftest
   python tools/il/forces.py --json
+
+SOURCE_CHECKS quotes decompiled Rovio code and CONSTANT_CHECKS restates game
+data: those parts are Rovio's, not MIT. See NOTICE.md.
 """
 import argparse
 import copy

@@ -6,6 +6,9 @@ Run:
   ... --json
   ... --write-fixture
   ... --selftest
+
+The field list mirrors Rovio's serialized layout: that part is Rovio's, not
+MIT. See NOTICE.md.
 """
 import argparse
 import copy
