@@ -40,6 +40,13 @@ public static class PigProbe
     static UnityEngine.Object controllerPrefab;
     static int seed = 12345;
     static int traceTicks;
+    static int driveStep;
+    static bool driveApplied;
+    static int impulseStep = -1;
+    static int impulseBody;
+    static Vector3 impulse;
+    static bool impulseApplied;
+    static object traceContraption;
     static int traceSamples;
     static bool traceActive;
     static Component[] traceParts;
@@ -225,6 +232,26 @@ public static class PigProbe
                 else if (line.StartsWith("trace=", StringComparison.Ordinal))
                 {
                     int.TryParse(line.Substring(6), out traceTicks);
+                }
+                else if (line.StartsWith("drive=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(6), out driveStep);
+                }
+                else if (line.StartsWith("impulse=", StringComparison.Ordinal))
+                {
+                    string[] fields = line.Substring(8).Split(',');
+                    if (fields.Length >= 5)
+                    {
+                        int.TryParse(fields[0], out impulseStep);
+                        int.TryParse(fields[1], out impulseBody);
+                        float fx = 0f;
+                        float fy = 0f;
+                        float fz = 0f;
+                        float.TryParse(fields[2], NumberStyles.Float, CultureInfo.InvariantCulture, out fx);
+                        float.TryParse(fields[3], NumberStyles.Float, CultureInfo.InvariantCulture, out fy);
+                        float.TryParse(fields[4], NumberStyles.Float, CultureInfo.InvariantCulture, out fz);
+                        impulse = new Vector3(fx, fy, fz);
+                    }
                 }
             }
             Write("DRIVE config level=" + driveLevel + " autostart=" + driveAutostart);
@@ -595,8 +622,13 @@ public static class PigProbe
         {
             UnityEngine.Random.seed = seed;
             Write("LEVEL seed=" + seed);
-            create.Invoke(controller, new object[] { asset });
+            object created = create.Invoke(controller, new object[] { asset });
             Write("LEVEL CreateContraption invoked");
+            if ((driveStep > 0 || impulseStep > 0) && created != null)
+            {
+                traceContraption = created;
+                InvokeContraption("TurnOffAllPoweredParts");
+            }
         }
         catch (Exception error)
         {
@@ -888,6 +920,9 @@ public static class PigProbe
             }
             traceActive = true;
             traceSamples = 0;
+            driveApplied = false;
+            impulseApplied = false;
+            traceContraption = contraption;
             lastFixedTime = -1f;
             traceStartTime = Time.fixedTime;
             traceBuffer = new StringBuilder(1 << 16);
@@ -896,6 +931,56 @@ public static class PigProbe
             traceBuffer.Append(",\"seed\":").Append(seed.ToString(CultureInfo.InvariantCulture));
             traceBuffer.Append(",\"ticks\":").Append(traceTicks.ToString(CultureInfo.InvariantCulture));
             traceBuffer.Append("},\"samples\":[");
+        }
+    }
+
+    static void ApplyImpulse()
+    {
+        try
+        {
+            if (traceParts == null || impulseBody < 0 || impulseBody >= traceParts.Length)
+            {
+                Write("DRIVE impulse bad body");
+                return;
+            }
+            Component part = traceParts[impulseBody];
+            Rigidbody body = part == null ? null : part.rigidbody;
+            if (body == null)
+            {
+                Write("DRIVE impulse no rigidbody");
+                return;
+            }
+            body.AddForce(impulse, ForceMode.Impulse);
+            Write("DRIVE impulse body=" + impulseBody + " f=" + F(impulse.x) + "," + F(impulse.y) + "," + F(impulse.z));
+        }
+        catch (Exception error)
+        {
+            Write("DRIVE impulse ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static void InvokeContraption(string methodName)
+    {
+        try
+        {
+            Type type = GameType("Contraption");
+            MethodInfo method = type == null ? null : type.GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+            if (method == null)
+            {
+                Write("DRIVE no " + methodName);
+                return;
+            }
+            if (traceContraption == null)
+            {
+                Write("DRIVE no contraption");
+                return;
+            }
+            method.Invoke(traceContraption, null);
+            Write("DRIVE " + methodName);
+        }
+        catch (Exception error)
+        {
+            Write("DRIVE " + methodName + " ERR " + error.GetType().Name + " " + error.Message);
         }
     }
 
@@ -938,6 +1023,16 @@ public static class PigProbe
                 traceBuffer.Append('}');
             }
             traceBuffer.Append("]}");
+            if (driveStep > 0 && !driveApplied && traceSamples >= driveStep)
+            {
+                driveApplied = true;
+                InvokeContraption("ActivateAllPoweredParts");
+            }
+            if (impulseStep > 0 && !impulseApplied && traceSamples >= impulseStep)
+            {
+                impulseApplied = true;
+                ApplyImpulse();
+            }
             if (traceSamples >= traceTicks)
             {
                 traceActive = false;

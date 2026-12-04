@@ -47,6 +47,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=25.0)
     parser.add_argument("--seed", type=int, default=12345)
     parser.add_argument("--trace", type=int, default=0, help="fixed steps to record after the dump")
+    parser.add_argument("--drive", type=int, default=0, help="turn powered parts on at this fixed step")
+    parser.add_argument("--impulse", default="", help="step,body,fx,fy,fz applied at that fixed step")
     parser.add_argument("--clean-save", help="Progress.dat to restore before each run")
     parser.add_argument("--save-name", default="Bad Piggies", help="LocalLow/Rovio/<save-name>")
     args = parser.parse_args()
@@ -67,6 +69,10 @@ def main():
         lines = [f"load={index}", "dump=1", f"seed={args.seed}"]
         if args.trace > 0:
             lines.append(f"trace={args.trace}")
+        if args.drive > 0:
+            lines.append(f"drive={args.drive}")
+        if args.impulse:
+            lines.append(f"impulse={args.impulse}")
         config.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         if canonical.exists():
             canonical.unlink()

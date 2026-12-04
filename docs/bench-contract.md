@@ -35,6 +35,7 @@ bench 的输入是「case + 两份 canonical document」，输出是契约级判
 
 第一批 case 用 `load`：只验「关卡/数据集 → 物理世界」是否一致，不掺求解器差异。
 构造期会消耗 `UnityEngine.Random` 的实现（如 Balloon 的位置与弹簧长度）必须在 case 里固定 `seed`，否则 load-state 不可复现。
+`drive` 的输入用固定步施加的冲量（`impulse=<step>,<body>,<fx>,<fy>,<fz>`）；游戏内动力件的开关走 `Update`/`Time.deltaTime`，帧时序会影响结果，不能作为跨运行判据。
 
 ## 3. Canonical document
 
