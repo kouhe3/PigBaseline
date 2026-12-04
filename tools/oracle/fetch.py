@@ -90,6 +90,28 @@ def fetch_advanced_installer(oid, entry, force, allow_exec):
     return dest
 
 
+def fetch_rar_advanced_installer(oid, entry, force, allow_exec):
+    """RAR wrapping an Advanced Installer exe; /extract writes next to the exe."""
+    if not allow_exec:
+        raise SystemExit("refusing to execute the installer; pass --allow-exec")
+    archive = download(
+        entry["url"], DOWNLOADS / oid / entry["archive_file"], entry.get("archive_sha256")
+    )
+    rar_dir = DOWNLOADS / oid / "rar"
+    if rar_dir.exists():
+        shutil.rmtree(rar_dir)
+    run([seven_zip(), "x", "-y", f"-o{rar_dir}", str(archive)])
+    installers = [p for p in rar_dir.rglob("*.exe") if "crack" not in str(p.parent).lower()]
+    if not installers:
+        raise SystemExit(f"no installer exe under {rar_dir}")
+    exe = sorted(installers)[0]
+    run([str(exe), "/extract"], cwd=exe.parent)
+    game = find_one(exe.parent, "BadPiggies.exe").parent
+    dest = prepare_dest(oid, force)
+    copy_game(game, dest, entry.get("drop", []))
+    return dest
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--id")
@@ -114,7 +136,7 @@ def main():
         print(f"  archive: {entry['archive_file']} sha256={entry.get('archive_sha256')}")
         print(f"  dest: {oracle_dir(args.id)}")
         print(f"  drop: {entry.get('drop', [])}")
-        if entry["acquire"] == "advanced-installer":
+        if entry["acquire"] in ("advanced-installer", "rar-advanced-installer"):
             print("  exec: <archive> /extract")
         else:
             print("  extract: 7z rar -> 7z Setup.exe")
@@ -124,6 +146,8 @@ def main():
         dest = fetch_nsis_rar(args.id, entry, args.force)
     elif entry["acquire"] == "advanced-installer":
         dest = fetch_advanced_installer(args.id, entry, args.force, args.allow_exec)
+    elif entry["acquire"] == "rar-advanced-installer":
+        dest = fetch_rar_advanced_installer(args.id, entry, args.force, args.allow_exec)
     else:
         raise SystemExit(f"unknown acquire method: {entry['acquire']}")
     print(f"OK {args.id} -> {dest}")

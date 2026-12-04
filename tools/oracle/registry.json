@@ -20,7 +20,10 @@
     "archive_file": "Bad+Piggies+1.3.0.exe",
     "archive_sha256": "d069cc98d81da2a127a958a0f27929c2f4d28df190423231bd4403d0a2d5738e",
     "acquire": "advanced-installer",
-    "drop": ["Installer.msi", "updater.exe"],
+    "drop": [
+      "Installer.msi",
+      "updater.exe"
+    ],
     "notes": "run Setup.exe /extract (no install); keep the game tree"
   },
   "bp-1.5.1-pc": {
@@ -32,8 +35,51 @@
     "archive_file": "Bad_Piggies_1.5.1_Eng_PC_RePack_by_KloneB@DGuY.rar",
     "archive_sha256": "f87748cced8f2f88867a82078bc9213defb4097b54fb3bad8b867d8dfa4dfe0d",
     "acquire": "nsis-rar",
-    "drop": ["Bonus"],
+    "drop": [
+      "Bonus"
+    ],
+    "notes": "RAR -> Setup.exe (NSIS) -> game tree; drop Bonus"
+  },
+  "bp-1.1.0-pc": {
+    "version": "1.1.0",
+    "platform": "windows",
+    "engine": "3.5.6f4",
+    "source": "windows 1.1.0 upload (REDsand159 collection)",
+    "url": "https://bple.liquid-cat.top/Bad%20Piggies/Original%20versions/REDsand159%27s%20massive%204pda%20collection/Windows/Bad.Piggies.v1.1.0%20%28windows%29.rar",
+    "archive_file": "Bad.Piggies.v1.1.0 (windows).rar",
+    "archive_sha256": "14c2cc7d30a2a3cf50adfef1f17d0072232b5ae15d54a097b647eba48c402238",
+    "acquire": "rar-advanced-installer",
+    "drop": [
+      "Crack"
+    ],
+    "notes": "RAR -> BadPiggiesInstaller_1.1.0.exe (Advanced Installer) -> /extract"
+  },
+  "bp-1.2.0-pc": {
+    "version": "1.2.0",
+    "platform": "windows",
+    "engine": "3.5.6f4",
+    "source": "windows 1.2.0 upload (REDsand159 collection)",
+    "url": "https://bple.liquid-cat.top/Bad%20Piggies/Original%20versions/REDsand159%27s%20massive%204pda%20collection/Windows/Bad_Piggies_v1.2.0%20%28windows%29.rar",
+    "archive_file": "Bad_Piggies_v1.2.0 (windows).rar",
+    "archive_sha256": "320b83b6f130552bc8831a68d02dd4ee174d8a5eba27082d99c1c7569bc46988",
+    "acquire": "rar-advanced-installer",
+    "drop": [
+      "Crack"
+    ],
+    "notes": "RAR -> BadPiggiesInstaller_1.2.0.exe (Advanced Installer) -> /extract"
+  },
+  "bp-1.5.0-pc": {
+    "version": "1.5.0",
+    "platform": "windows",
+    "engine": "4.2.1f4",
+    "source": "RePack by KloneB@DGuY",
+    "url": "https://bple.liquid-cat.top/Bad%20Piggies/Original%20versions/REDsand159%27s%20massive%204pda%20collection/Windows/Bad_Piggies_1.5.0_Eng_PC_RePack_by_KloneB@DGuY.rar",
+    "archive_file": "Bad_Piggies_1.5.0_Eng_PC_RePack_by_KloneB@DGuY.rar",
+    "archive_sha256": "b9c4d68b25fe40485000f37917567dc27fb841a281bd28f1690d21d72c1389fe",
+    "acquire": "nsis-rar",
+    "drop": [
+      "Bonus"
+    ],
     "notes": "RAR -> Setup.exe (NSIS) -> game tree; drop Bonus"
   }
 }
-
