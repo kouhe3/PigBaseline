@@ -37,7 +37,7 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | 全局物理 | gravity y `−9.8100004196167`、bounce `2.0`、sleep `0.009999999776482582`、maxAngular `7.0`、minPenetration `0.0010000000474974513`、solver `6` | F02 |
 | 时间写点 | 2,142 个方法中 `Time::set_fixedDeltaTime` **0** 命中；`Time::set_timeScale` 仅 `GameTime::Pause` 两处，常量 `0 / 1` | F07/F43 |
 | 刚体默认值 | BasePart `0.2/0.05/56`；Balloon `2/0.5/48`；KingPig `0.5/1`；Pig `0.2/0.05/56` + 低速斜坡 `0.2+2.5×(1−|v|)`；Sandbag `1/10/56`；Tail `1/0.2/56`；Wings `1/0.2/56`；FanPropeller angularDrag `1` 或 `1000` | F03/F41 |
-| prefab | 33 个 `Part_*`、24 个碰撞体（Box 21 / Sphere 2 / Capsule 1）、4 个 PhysicMaterial | F18/F19/F20 |
+| prefab | 33 个 `Part_*`、24 个碰撞体（Box 21 / Sphere 2 / Capsule 1）、4 个 PhysicMaterial、**0/33** 自带 `Rigidbody` | F18/F19/F20/F50 |
 | 关节 | 强度 `2.37 / 2.37 / 10 / 15`；`breakForce = a + b`（IL `Contraption::AddFixedJointBetweenParts`） | F23/F26 |
 | 施力件 | 功率因子 `min(ratio,10)^0.585`（ratio>1）/ `ratio^0.75`；Fan `pf^0.75`、`maxSpeed=pf·default`、`maxForce=force·pf`、`maxRot=1000·pf(+700)`；MotorWheel `maxSpeed=15·pf`、`t^0.4`、`√(1−v/vmax)`；Rocket 线性衰减；Bellows `1−u²`、`Lerp(1,0.3)`；TNT `^1.5`、`mass<0.4` 修正 | F27–F33 |
 | 弹簧 | joint x/z/angular Locked、y Limited=1、limit 0、spring 30、bounciness 0、无 breakForce | F34 |
@@ -54,7 +54,7 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 |---|---|---|---|
 | tick | `globals.py --check` → `PASS globals`；`time_step.py --check` → `PASS time step (2142 methods, no fixedDeltaTime write)` | 2 条 | F01/F02/F07 |
 | body defaults | 8 类 × 3 setter 的立即数 == fixture；`Pig::FixedUpdate` 斜坡序列命中 | 24 个常量 + 1 条序列 | F03/F41 |
-| prefab | `parts.py --check` → `PASS parts (33 prefabs)`；Balloon 5 个字段逐 prefab 相等 | 33 prefab / 3 Balloon | F18–F21/F44 |
+| prefab | `parts.py --check` → `PASS parts (33 prefabs)`；Balloon 5 个字段逐 prefab 相等；`counts.rigidbody_prefabs == 0` | 33 prefab / 3 Balloon | F18–F21/F44/F50 |
 | joint | `forces.py --check` 的 `AddFixedJointBetweenParts` 序列（2×GetJointConnectionStrength → add → set_breakForce） | 1 个方法 | F26 |
 | forces | `forces.py --check` → `PASS forces (17 cases)`；11 个方法序列 + 8 组常量 | 17 用例 | F27–F33 |
 | spring | `rope_spring.py --check` → `PASS rope/spring`；9 个 setter 常量 == 期望，且 Spring 内无 `set_breakForce` | 2 个方法 | F34 |
@@ -70,7 +70,6 @@ python tools/oracle/verify.py --all                     # PASS 244 / 67 / 88 fil
 | Rope 运行时行为 | 1.0 内容里没有 Rope 实例或 prefab（F36），无对象可观测 | 后续 oracle 出现 `Part_Rope*`，或确认关卡运行时创建 |
 | 出界/掉落清理 | 1.0 IL 无出界销毁路径（F48），且无运行时观测通道 | 实机观察部件掉出屏幕后的存活，或找到关卡侧脚本 |
 | RESET 与质量守恒 | 需要运行时状态序列（日志/断点） | 接入真机日志或断点；L3 通道 |
-| 预制体自带 Rigidbody/Collider | prefab 组件表只提取了 collider 类型与字段，未断言 Part prefab 是否内置 `Rigidbody` 组件 | `parts.py` 增加 `Rigidbody` 组件存在性与字段提取 |
 | Sandbag 吊绳的 maxDistance / anchor 几何 | 两值由运行时距离与 `Random(…)` 计算，IL 里不是常量 | 需要运行时值或对算式逐项断言 |
 | 1.1.0 / 1.2.0 / 1.5.0 | 未入 oracle | registry + fetch + manifest 三份补齐 |
 | 任何「玩家可见」结论 | 无实机通道，最高只到 L2 | 需要 L4 观测 |

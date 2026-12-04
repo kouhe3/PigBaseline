@@ -145,7 +145,7 @@ def collect(env, tg):
             continue
         stack = [go]
         seen = set()
-        part = {"name": name, "path_id": go.path_id, "class": None, "fields": None, "colliders": []}
+        part = {"name": name, "path_id": go.path_id, "class": None, "fields": None, "colliders": [], "rigidbody": False}
         while stack:
             current = stack.pop()
             if current.path_id in seen:
@@ -164,6 +164,8 @@ def collect(env, tg):
                         part["class"] = cls
                         part["fields"] = {field: data.get(field) for field in FIELDS}
                         part["class_fields"] = {field: data.get(field) for field in CLASS_FIELDS.get(cls, [])}
+                elif comp.type.name == "Rigidbody":
+                    part["rigidbody"] = True
                 elif comp.type.name in COLLIDER_TYPES:
                     entry = collider(comp)
                     entry["gameobject"] = current.read_typetree().get("m_Name", "")
@@ -183,6 +185,7 @@ def collect(env, tg):
             "parts": len(parts),
             "classes": dict(sorted(Counter(p["class"] for p in parts).items())),
             "colliders": dict(sorted(Counter(c["type"] for p in parts for c in p["colliders"]).items())),
+            "rigidbody_prefabs": sum(1 for p in parts if p["rigidbody"]),
         },
     }
 

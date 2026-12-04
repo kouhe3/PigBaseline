@@ -24,7 +24,8 @@
       "CapsuleCollider": 1,
       "SphereCollider": 2
     },
-    "parts": 33
+    "parts": 33,
+    "rigidbody_prefabs": 0
   },
   "materials": {
     "449": {
@@ -94,7 +95,8 @@
         "m_static": 0
       },
       "name": "Part_Balloon_01_SET",
-      "path_id": 650
+      "path_id": 650,
+      "rigidbody": false
     },
     {
       "class": "Balloon",
@@ -129,7 +131,8 @@
         "m_static": 0
       },
       "name": "Part_Balloons2_01_SET",
-      "path_id": 651
+      "path_id": 651,
+      "rigidbody": false
     },
     {
       "class": "Balloon",
@@ -164,7 +167,8 @@
         "m_static": 0
       },
       "name": "Part_Balloons3_01_SET",
-      "path_id": 652
+      "path_id": 652,
+      "rigidbody": false
     },
     {
       "class": "Bellows",
@@ -220,7 +224,8 @@
         "m_static": 0
       },
       "name": "Part_Bellows_01_SET",
-      "path_id": 653
+      "path_id": 653,
+      "rigidbody": false
     },
     {
       "class": "CartWheel",
@@ -245,7 +250,8 @@
         "m_static": 0
       },
       "name": "Part_CartWheel_01_SET",
-      "path_id": 654
+      "path_id": 654,
+      "rigidbody": false
     },
     {
       "class": "Rocket",
@@ -305,7 +311,8 @@
         "m_static": 0
       },
       "name": "Part_CokeBottle_01_SET",
-      "path_id": 784
+      "path_id": 784,
+      "rigidbody": false
     },
     {
       "class": "Engine",
@@ -354,7 +361,8 @@
         "m_static": 0
       },
       "name": "Part_EngineBig_01_SET",
-      "path_id": 704
+      "path_id": 704,
+      "rigidbody": false
     },
     {
       "class": "Engine",
@@ -403,7 +411,8 @@
         "m_static": 0
       },
       "name": "Part_EngineSmall_01_SET",
-      "path_id": 705
+      "path_id": 705,
+      "rigidbody": false
     },
     {
       "class": "Engine",
@@ -452,7 +461,8 @@
         "m_static": 0
       },
       "name": "Part_Engine_01_SET",
-      "path_id": 658
+      "path_id": 658,
+      "rigidbody": false
     },
     {
       "class": "FanPropeller",
@@ -506,7 +516,8 @@
         "m_static": 0
       },
       "name": "Part_Fan_01_SET",
-      "path_id": 659
+      "path_id": 659,
+      "rigidbody": false
     },
     {
       "class": "KingPig",
@@ -546,7 +557,8 @@
         "m_static": 0
       },
       "name": "Part_KingPig_01_SET",
-      "path_id": 660
+      "path_id": 660,
+      "rigidbody": false
     },
     {
       "class": "Frame",
@@ -595,7 +607,8 @@
         "m_static": 0
       },
       "name": "Part_MetalFrame_01_SET",
-      "path_id": 661
+      "path_id": 661,
+      "rigidbody": false
     },
     {
       "class": "Tail",
@@ -644,7 +657,8 @@
         "m_static": 0
       },
       "name": "Part_MetalTail_01_SET",
-      "path_id": 662
+      "path_id": 662,
+      "rigidbody": false
     },
     {
       "class": "Wings",
@@ -693,7 +707,8 @@
         "m_static": 0
       },
       "name": "Part_MetalWings_01_SET",
-      "path_id": 663
+      "path_id": 663,
+      "rigidbody": false
     },
     {
       "class": "MotorWheel",
@@ -740,7 +755,8 @@
         "m_static": 0
       },
       "name": "Part_MotorWheel_01_SET",
-      "path_id": 664
+      "path_id": 664,
+      "rigidbody": false
     },
     {
       "class": "CartWheel",
@@ -765,7 +781,8 @@
         "m_static": 0
       },
       "name": "Part_NormalWheel_01_SET",
-      "path_id": 665
+      "path_id": 665,
+      "rigidbody": false
     },
     {
       "class": "Pig",
@@ -810,7 +827,8 @@
         "m_static": 0
       },
       "name": "Part_Pig_01_SET",
-      "path_id": 666
+      "path_id": 666,
+      "rigidbody": false
     },
     {
       "class": "FanPropeller",
@@ -864,7 +882,8 @@
         "m_static": 0
       },
       "name": "Part_PlanePropeller_01_SET",
-      "path_id": 667
+      "path_id": 667,
+      "rigidbody": false
     },
     {
       "class": "PoweredUmbrella",
@@ -906,7 +925,8 @@
         "m_static": 0
       },
       "name": "Part_PoweredUmbrella_01_SET",
-      "path_id": 668
+      "path_id": 668,
+      "rigidbody": false
     },
     {
       "class": "Rocket",
@@ -966,7 +986,8 @@
         "m_static": 0
       },
       "name": "Part_RedRocket_01_SET",
-      "path_id": 790
+      "path_id": 790,
+      "rigidbody": false
     },
     {
       "class": "Rocket",
@@ -1026,7 +1047,8 @@
         "m_static": 0
       },
       "name": "Part_Rocket_01_SET",
-      "path_id": 670
+      "path_id": 670,
+      "rigidbody": false
     },
     {
       "class": "FanPropeller",
@@ -1080,7 +1102,8 @@
         "m_static": 0
       },
       "name": "Part_Rotor_01_SET",
-      "path_id": 671
+      "path_id": 671,
+      "rigidbody": false
     },
     {
       "class": "Sandbag",
@@ -1105,7 +1128,8 @@
         "m_static": 0
       },
       "name": "Part_Sandbag_01_SET",
-      "path_id": 672
+      "path_id": 672,
+      "rigidbody": false
     },
     {
       "class": "Sandbag",
@@ -1130,7 +1154,8 @@
         "m_static": 0
       },
       "name": "Part_Sandbags2_01_SET",
-      "path_id": 673
+      "path_id": 673,
+      "rigidbody": false
     },
     {
       "class": "Sandbag",
@@ -1155,7 +1180,8 @@
         "m_static": 0
       },
       "name": "Part_Sandbags3_01_SET",
-      "path_id": 674
+      "path_id": 674,
+      "rigidbody": false
     },
     {
       "class": "CartWheel",
@@ -1180,7 +1206,8 @@
         "m_static": 0
       },
       "name": "Part_SmallWheel_01_SET",
-      "path_id": 675
+      "path_id": 675,
+      "rigidbody": false
     },
     {
       "class": "Rocket",
@@ -1240,7 +1267,8 @@
         "m_static": 0
       },
       "name": "Part_SodaBottle_01_SET",
-      "path_id": 792
+      "path_id": 792,
+      "rigidbody": false
     },
     {
       "class": "Spring",
@@ -1294,7 +1322,8 @@
         "m_static": 0
       },
       "name": "Part_Spring_01_SET",
-      "path_id": 677
+      "path_id": 677,
+      "rigidbody": false
     },
     {
       "class": "TNT",
@@ -1347,7 +1376,8 @@
         "m_static": 0
       },
       "name": "Part_TNT_01_SET",
-      "path_id": 678
+      "path_id": 678,
+      "rigidbody": false
     },
     {
       "class": "Umbrella",
@@ -1389,7 +1419,8 @@
         "m_static": 0
       },
       "name": "Part_Umbrella_01_SET",
-      "path_id": 679
+      "path_id": 679,
+      "rigidbody": false
     },
     {
       "class": "Frame",
@@ -1438,7 +1469,8 @@
         "m_static": 0
       },
       "name": "Part_WoodenFrame_01_SET",
-      "path_id": 680
+      "path_id": 680,
+      "rigidbody": false
     },
     {
       "class": "Tail",
@@ -1487,7 +1519,8 @@
         "m_static": 0
       },
       "name": "Part_WoodenTail_01_SET",
-      "path_id": 681
+      "path_id": 681,
+      "rigidbody": false
     },
     {
       "class": "Wings",
@@ -1536,7 +1569,8 @@
         "m_static": 0
       },
       "name": "Part_WoodenWings_01_SET",
-      "path_id": 682
+      "path_id": 682,
+      "rigidbody": false
     }
   ]
 }
