@@ -1,0 +1,9 @@
+{
+  "ensure_rigidbody_callers": [
+    "Balloon::Initialize",
+    "Contraption::AddCustomConnectionBetweenParts",
+    "Contraption::AddFixedJointBetweenParts",
+    "Contraption::StartContraption"
+  ],
+  "start_contraption_ensure_calls": 6
+}
