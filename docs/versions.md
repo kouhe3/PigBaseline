@@ -21,3 +21,5 @@
 
 PC 的 IL 轴：`globals`/`body_defaults`/`parts`/`gamedata`/`datasets` 与 `method_diff` 之外，`time_step`/`lifecycle`/`forces`/`rope_spring` 也已支持 `--oracle <id>`。六版本的通过/漂移见 F69–F72（`time_step` 六版本全过；`lifecycle` 1.3+ 新增入口；`forces` 1.5 仅受体形式变化；`rope_spring` 仅 1.0 锁通过）。
 
+运行时基准（L3）用 **1.1.0（3.5.6f4）**：与本机 3.5.6f4 校准器同版，且 f2→f4 的同数据 A/B 未见可测物理差异（F75/F76）。1.0.0 继续作静态/数据提取的默认 oracle。Windows PC 止于 1.5.1；2.x 为 IL2CPP，不进入 IL 轴（F77）。
+
