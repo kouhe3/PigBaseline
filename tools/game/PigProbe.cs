@@ -37,6 +37,9 @@ public static class PigProbe
     static int loadIndex = -1;
     static bool loadStarted;
     static bool levelStarted;
+    static string datasetName;
+    static bool datasetStarted;
+    static bool datasetFailed;
     static UnityEngine.Object controllerPrefab;
     static int seed = 12345;
     static int traceTicks;
@@ -164,6 +167,10 @@ public static class PigProbe
         {
             return;
         }
+        if (datasetName != null && !datasetStarted)
+        {
+            return;
+        }
         dumped = true;
         try
         {
@@ -224,6 +231,10 @@ public static class PigProbe
                 else if (line.StartsWith("load=", StringComparison.Ordinal))
                 {
                     int.TryParse(line.Substring(5), out loadIndex);
+                }
+                else if (line.StartsWith("dataset=", StringComparison.Ordinal))
+                {
+                    datasetName = line.Substring(8).Trim();
                 }
                 else if (line.StartsWith("seed=", StringComparison.Ordinal))
                 {
@@ -581,22 +592,64 @@ public static class PigProbe
             Write("LEVEL no oneStarContraption");
             return;
         }
+        StartContraptionAsset(asset as TextAsset);
+    }
+
+    static void StartDatasetContraption()
+    {
+        UnityEngine.Object[] all = Resources.LoadAll("MenuContraptions");
+        TextAsset asset = null;
+        for (int i = 0; i < all.Length; i++)
+        {
+            TextAsset candidate = all[i] as TextAsset;
+            if (candidate != null && string.Equals(candidate.name, datasetName, StringComparison.Ordinal))
+            {
+                asset = candidate;
+                break;
+            }
+        }
+        if (asset == null)
+        {
+            string names = "";
+            for (int i = 0; i < all.Length && i < 20; i++)
+            {
+                if (i > 0)
+                {
+                    names += ",";
+                }
+                names += all[i].name;
+            }
+            Write("DATASET not found " + datasetName + " pool=" + names);
+            datasetFailed = true;
+            return;
+        }
+        datasetStarted = true;
+        StartContraptionAsset(asset);
+    }
+
+    static void StartContraptionAsset(TextAsset asset)
+    {
+        if (asset == null)
+        {
+            Write("CASE null asset");
+            return;
+        }
         if (controllerPrefab == null)
         {
-            Write("LEVEL no controller prefab");
+            Write("CASE no controller prefab");
             return;
         }
         UnityEngine.Object instance = UnityEngine.Object.Instantiate(controllerPrefab, Vector3.zero, Quaternion.identity);
         Component controller = instance as Component;
         if (controller == null)
         {
-            Write("LEVEL instantiate failed");
+            Write("CASE instantiate failed");
             return;
         }
         Type controllerType = GameType("MenuContraptionController");
         if (controllerType == null || !controllerType.IsInstanceOfType(controller))
         {
-            Write("LEVEL no controller component");
+            Write("CASE no controller component");
             return;
         }
         if (Get(controller, "m_gameData") == null)
@@ -615,15 +668,15 @@ public static class PigProbe
         MethodInfo create = controllerType.GetMethod("CreateContraption", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(TextAsset) }, null);
         if (create == null)
         {
-            Write("LEVEL no CreateContraption");
+            Write("CASE no CreateContraption");
             return;
         }
         try
         {
             UnityEngine.Random.seed = seed;
-            Write("LEVEL seed=" + seed);
+            Write("CASE seed=" + seed);
             object created = create.Invoke(controller, new object[] { asset });
-            Write("LEVEL CreateContraption invoked");
+            Write("CASE CreateContraption invoked");
             if ((driveStep > 0 || impulseStep > 0) && created != null)
             {
                 traceContraption = created;
@@ -632,7 +685,7 @@ public static class PigProbe
         }
         catch (Exception error)
         {
-            Write("LEVEL create ERR " + error.GetType().Name + " " + error.Message);
+            Write("CASE create ERR " + error.GetType().Name + " " + error.Message);
         }
     }
 
@@ -1065,6 +1118,14 @@ public static class PigProbe
                         Write("LEVEL captured controller prefab");
                     }
                 }
+            }
+            if (datasetName != null && !datasetStarted)
+            {
+                if (!datasetFailed && controllerPrefab != null)
+                {
+                    StartDatasetContraption();
+                }
+                return;
             }
             if (loadIndex >= 0 && !loadStarted)
             {

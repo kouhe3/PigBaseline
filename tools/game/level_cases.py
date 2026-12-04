@@ -42,7 +42,8 @@ def restore(clean, name):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--exe", required=True, help="probe BadPiggies.exe (probe/game11/...)")
-    parser.add_argument("--indices", required=True, help="comma-separated 1.1 build indices (F78)")
+    parser.add_argument("--indices", help="comma-separated 1.1 build indices (F78)")
+    parser.add_argument("--dataset", default="", help="comma-separated Resources/MenuContraptions names")
     parser.add_argument("--out", default=str(REPO / "probe" / "out" / "cases"))
     parser.add_argument("--seconds", type=float, default=25.0)
     parser.add_argument("--seed", type=int, default=12345)
@@ -64,9 +65,19 @@ def main():
     trace = exe.parent / "trace.json"
     clean = Path(args.clean_save) if args.clean_save else None
 
-    for index in [int(item) for item in args.indices.split(",")]:
+    if not args.indices and not args.dataset:
+        parser.error("--indices or --dataset is required")
+    cases = []
+    if args.dataset:
+        for name in [item.strip() for item in args.dataset.split(",") if item.strip()]:
+            cases.append((f"ds-{name}", {"dataset": name}))
+    else:
+        for index in [int(item) for item in args.indices.split(",")]:
+            cases.append((f"lvl{index}", {"load": str(index)}))
+
+    for tag, inputs in cases:
         restore(clean, args.save_name)
-        lines = [f"load={index}", "dump=1", f"seed={args.seed}"]
+        lines = [f"{key}={value}" for key, value in inputs.items()] + ["dump=1", f"seed={args.seed}"]
         if args.trace > 0:
             lines.append(f"trace={args.trace}")
         if args.drive > 0:
@@ -83,15 +94,15 @@ def main():
         except subprocess.TimeoutExpired:
             pass
         if not canonical.exists():
-            print(f"{index} FAIL (no canonical.json)")
+            print(f"{tag} FAIL (no canonical.json)")
             return 1
-        target = out / f"lvl{index}.json"
+        target = out / f"{tag}.json"
         shutil.copyfile(canonical, target)
-        print(f"{index} ok {target.stat().st_size} bytes")
+        print(f"{tag} ok {target.stat().st_size} bytes")
         if args.trace > 0 and trace.exists():
-            trace_target = out / f"lvl{index}.trace.json"
+            trace_target = out / f"{tag}.trace.json"
             shutil.copyfile(trace, trace_target)
-            print(f"{index} trace {trace_target.stat().st_size} bytes")
+            print(f"{tag} trace {trace_target.stat().st_size} bytes")
     return 0
 
 
