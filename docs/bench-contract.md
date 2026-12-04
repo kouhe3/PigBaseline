@@ -36,7 +36,9 @@ bench 的输入是「case + 两份 canonical document」，输出是契约级判
 第一批 case 用 `load`：只验「关卡/数据集 → 物理世界」是否一致，不掺求解器差异。
 `input.kind`：`level` = 1.1 BuildSettings 索引；`dataset` = `Resources/MenuContraptions` 的资源名（如 `Driving_2xEEngine_Umbrella`）。数据集 case 不加载关卡。
 构造期会消耗 `UnityEngine.Random` 的实现（如 Balloon 的位置与弹簧长度）必须在 case 里固定 `seed`，否则 load-state 不可复现。
-`drive` 的输入用固定步施加的冲量（`impulse=<step>,<body>,<fx>,<fy>,<fz>`）；游戏内动力件的开关走 `Update`/`Time.deltaTime`，帧时序会影响结果，不能作为跨运行判据。
+`drive` 的输入用固定步施加的冲量（`impulse=<step>,<body>,<fx>,<fy>,<fz>`）；游戏内动力件的开关走 `Update`/`Time.deltaTime`/`Time.fixedTime`，帧时序会影响结果。
+
+动力件开关要当跨运行判据，必须同时钉住三件事（F84）：`fps=50`（`Time.captureFramerate`，每帧 delta 固定 0.02，与真实帧率无关）、`isolate=1`（销毁场上其他 `Contraption` 及其零件——数据集 case 的菜单预览车会留在原点与目标车同场）、`wait=<frame>`（固定构建帧）。缺任一条，同构建重跑都会在 150 步内分叉；三条齐全时 `targetFrameRate` 200 与 120 的结果逐位一致。
 
 ## 3. Canonical document
 

@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` + `uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check` + `uv run --no-project --with UnityPy python tools/assets/gamedata.py --check` + `python tools/il/forces.py --check` + `uv run --no-project --with UnityPy python tools/il/rope_spring.py --check` | round=10 | status=done | date=2026-12-03
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`uv run --no-project --with UnityPy python tools/assets/globals.py --check` + `python tools/oracle/verify.py --all` + `python tools/il/body_defaults.py --check` + `uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/parts.py --check` + `uv run --no-project --with UnityPy python tools/assets/gamedata.py --check` + `python tools/il/forces.py --check` + `uv run --no-project --with UnityPy python tools/il/rope_spring.py --check` + `python tools/game/power_check.py --selftest` | round=11 | status=done | date=2026-12-04
 
 ## 范围
 
@@ -87,4 +87,15 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] Rope：8 段/75°/0.5/100/1.05 公式
 - [x] Rope 内容扫描：1.0 的 215 个资产/关卡文件里没有实例或 prefab
 - [x] `tools/il/rope_spring.py` + fixture
+
+## Round 11
+
+- [x] 预注册：动力件驱动能否当跨运行判据。判据 = 同构建两次 150 步 trace 在 `compare_trace.py` 下 PASS；负例 = 去掉帧钉后必须 FAIL
+- [x] `PigProbe` 加时间策略：`fps=` → `Time.captureFramerate` + `targetFrameRate` + `vSyncCount=0`（3.5.6 的 `UnityEngine.dll` 里有这三个 API）
+- [x] `isolate=`：销毁场上其他 `Contraption` 的零件（菜单预览车是残留污染源）；`wait=` 固定开始帧
+- [x] `tools/game/build_probe.py`：用 3.5.6 的 gmcs 重建 `PigProbe.dll`（可重跑）
+- [x] 正负对照：三件套齐全 PASS（0 diff / 0 missing），跨 `targetFrameRate` 200/120 逐位一致；去 `fps` FAIL（5712 diffs）
+- [x] `power_check.py` + `INIT` 钩子：把动力件的 `m_maximumForce`/`m_maximumSpeed` 对到 IL 公式与真实组件功率；两个数据集 PASS
+
+结果：F84 / F85。动力件开关可以进 drive 层；施力件的数值面从 L2 升到 L3，逐步施力律仍 unmeasured。
 
