@@ -104,6 +104,8 @@ bench 的输入是「case + 两份 canonical document」，输出是契约级判
 | `D` derived | 求解器产出的运行期浮点 | 按 case 容差；默认 ≤2% 相对，校准场景用 F65–F68 的实测噪声 |
 | `S` sequence | 事件顺序与 tick | 顺序相等，tick 容差 ±1 |
 
+非有限浮点（`Infinity` / `NaN`，例如无上限的 `breakTorque`）在 canonical document 中写 `null`；两侧同为 `null` 视为相等，一侧为 `null` 一侧为数则判 FAIL。
+
 ## 6. 判定
 
 - **PASS**：`E`/`C`/`T` 全等，`D` 在容差内，`S` 一致。

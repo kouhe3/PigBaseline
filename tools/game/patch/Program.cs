@@ -19,6 +19,11 @@ namespace PigPatch
             ("GuiManager", "Update", "Drive"),
         };
 
+        private static readonly (string Type, string Method, string Hook)[] ExitHooks =
+        {
+            ("Contraption", "StartContraption", "Dump"),
+        };
+
         private static int Main(string[] args)
         {
             if (args.Length != 2)
@@ -108,6 +113,30 @@ namespace PigPatch
                 patched++;
             }
 
+            foreach ((string typeName, string methodName, string hookName) in ExitHooks)
+            {
+                TypeDefinition type = FindType(module, typeName);
+                if (type == null)
+                {
+                    Console.Error.WriteLine($"missing type {typeName}");
+                    return 1;
+                }
+                MethodDefinition method = FindMethod(type, methodName);
+                if (method == null || !method.HasBody)
+                {
+                    Console.Error.WriteLine($"missing method {typeName}::{methodName}");
+                    return 1;
+                }
+                if (AlreadyHooked(method, hookName))
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} exit (already hooked)");
+                    continue;
+                }
+                InsertExitHook(method, Import(hookName));
+                Console.WriteLine($"patched {typeName}::{methodName} exit -> PigProbe.{hookName}");
+                patched++;
+            }
+
             string backup = gameAssembly + ".orig";
             if (!File.Exists(backup))
             {
@@ -125,6 +154,47 @@ namespace PigPatch
             Instruction load = il.Create(OpCodes.Ldarg_0);
             il.InsertBefore(method.Body.Instructions[0], load);
             il.InsertAfter(load, call);
+        }
+
+        private static void InsertExitHook(MethodDefinition method, MethodReference hook)
+        {
+            List<Instruction> returns = new List<Instruction>();
+            foreach (Instruction instruction in method.Body.Instructions)
+            {
+                if (instruction.OpCode == OpCodes.Ret)
+                {
+                    returns.Add(instruction);
+                }
+            }
+            if (returns.Count == 0)
+            {
+                throw new InvalidOperationException("no ret in " + method.FullName);
+            }
+            ILProcessor il = method.Body.GetILProcessor();
+            foreach (Instruction ret in returns)
+            {
+                Instruction load = il.Create(OpCodes.Ldarg_0);
+                Instruction call = il.Create(OpCodes.Call, hook);
+                il.InsertBefore(ret, load);
+                il.InsertBefore(ret, call);
+                foreach (Instruction instruction in method.Body.Instructions)
+                {
+                    if (instruction.Operand == ret)
+                    {
+                        instruction.Operand = load;
+                    }
+                    else if (instruction.Operand is Instruction[] targets)
+                    {
+                        for (int i = 0; i < targets.Length; i++)
+                        {
+                            if (targets[i] == ret)
+                            {
+                                targets[i] = load;
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         private static bool AlreadyHooked(MethodDefinition method, string hookName)

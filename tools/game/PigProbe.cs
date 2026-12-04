@@ -7,6 +7,7 @@
 // only through reflection except the always-present UnityEngine ones.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -31,6 +32,8 @@ public static class PigProbe
     static int driveLevel = -1;
     static bool driveAutostart = true;
     static bool configRead;
+    static bool dumpRequested;
+    static bool dumped;
 
     static string LogPath()
     {
@@ -129,6 +132,24 @@ public static class PigProbe
     public static void Start(object contraption)
     {
         Write("START parts=" + Snapshot(contraption).Length + " frame=" + Time.frameCount);
+        ReadConfig();
+    }
+
+    public static void Dump(object contraption)
+    {
+        if (!dumpRequested || dumped)
+        {
+            return;
+        }
+        dumped = true;
+        try
+        {
+            DumpCanonical(contraption);
+        }
+        catch (Exception error)
+        {
+            Write("DUMP ERR " + error.GetType().Name + " " + error.Message);
+        }
     }
 
     public static void Stop(object contraption)
@@ -165,13 +186,17 @@ public static class PigProbe
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i].Trim();
-                if (line.StartsWith("level="))
+                if (line.StartsWith("level=", StringComparison.Ordinal))
                 {
                     int.TryParse(line.Substring(6), out driveLevel);
                 }
-                else if (line.StartsWith("autostart="))
+                else if (line.StartsWith("autostart=", StringComparison.Ordinal))
                 {
                     driveAutostart = line.Substring(10).Trim() != "0";
+                }
+                else if (line.StartsWith("dump=", StringComparison.Ordinal))
+                {
+                    dumpRequested = line.Substring(5).Trim() != "0";
                 }
             }
             Write("DRIVE config level=" + driveLevel + " autostart=" + driveAutostart);
@@ -376,6 +401,345 @@ public static class PigProbe
             Write("DRIVE ERR " + error.GetType().Name + " " + error.Message);
             driveState = 3;
         }
+    }
+
+    static string F(float value)
+    {
+        if (float.IsNaN(value) || float.IsInfinity(value))
+        {
+            return "null";
+        }
+        return value.ToString("R", CultureInfo.InvariantCulture);
+    }
+
+    static string Esc(string text)
+    {
+        if (text == null)
+        {
+            return string.Empty;
+        }
+        StringBuilder b = new StringBuilder(text.Length + 8);
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '"' || c == '\\')
+            {
+                b.Append('\\').Append(c);
+            }
+            else if (c == '\n')
+            {
+                b.Append("\\n");
+            }
+            else if (c == '\r')
+            {
+                b.Append("\\r");
+            }
+            else if (c == '\t')
+            {
+                b.Append("\\t");
+            }
+            else if (c < ' ')
+            {
+                b.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                b.Append(c);
+            }
+        }
+        return b.ToString();
+    }
+
+    static void Key(StringBuilder b, string key)
+    {
+        b.Append('"').Append(Esc(key)).Append("\":");
+    }
+
+    static void Str(StringBuilder b, string value)
+    {
+        b.Append('"').Append(Esc(value)).Append('"');
+    }
+
+    static void Vec(StringBuilder b, Vector3 v)
+    {
+        b.Append('[').Append(F(v.x)).Append(',').Append(F(v.y)).Append(',').Append(F(v.z)).Append(']');
+    }
+
+    static void Quat(StringBuilder b, Quaternion q)
+    {
+        b.Append('[').Append(F(q.x)).Append(',').Append(F(q.y)).Append(',').Append(F(q.z)).Append(',').Append(F(q.w)).Append(']');
+    }
+
+    static void MaterialJson(StringBuilder b, PhysicMaterial m)
+    {
+        if (m == null)
+        {
+            b.Append("null");
+            return;
+        }
+        b.Append('{');
+        Key(b, "name"); Str(b, m.name); b.Append(',');
+        Key(b, "dynamic"); b.Append(F(m.dynamicFriction)); b.Append(',');
+        Key(b, "static"); b.Append(F(m.staticFriction)); b.Append(',');
+        Key(b, "bounciness"); b.Append(F(m.bounciness)); b.Append(',');
+        Key(b, "friction_combine"); b.Append(((int)m.frictionCombine).ToString(CultureInfo.InvariantCulture)); b.Append(',');
+        Key(b, "bounce_combine"); b.Append(((int)m.bounceCombine).ToString(CultureInfo.InvariantCulture));
+        b.Append('}');
+    }
+
+    static void DumpCanonical(object contraption)
+    {
+        IList parts = Get(contraption, "Parts") as IList;
+        if (parts == null)
+        {
+            Write("DUMP no Parts");
+            return;
+        }
+        Dictionary<Rigidbody, string> bodyIds = new Dictionary<Rigidbody, string>();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            Component part = parts[i] as Component;
+            if (part != null && part.rigidbody != null)
+            {
+                bodyIds[part.rigidbody] = "p" + i.ToString(CultureInfo.InvariantCulture);
+            }
+        }
+
+        StringBuilder b = new StringBuilder(1 << 16);
+        b.Append('{');
+        Key(b, "meta"); b.Append('{');
+        Key(b, "unity"); Str(b, Application.unityVersion); b.Append(',');
+        Key(b, "frame"); b.Append(Time.frameCount.ToString(CultureInfo.InvariantCulture));
+        b.Append("},");
+
+        Key(b, "globals"); b.Append('{');
+        Key(b, "fixed_dt"); b.Append(F(Time.fixedDeltaTime)); b.Append(',');
+        Key(b, "max_dt"); b.Append(F(Time.maximumDeltaTime)); b.Append(',');
+        Key(b, "time_scale"); b.Append(F(Time.timeScale)); b.Append(',');
+        Key(b, "gravity"); Vec(b, Physics.gravity); b.Append(',');
+        Key(b, "solver_iterations"); b.Append(Physics.solverIterationCount.ToString(CultureInfo.InvariantCulture)); b.Append(',');
+        Key(b, "sleep_velocity"); b.Append(F(Physics.sleepVelocity)); b.Append(',');
+        Key(b, "sleep_angular_velocity"); b.Append(F(Physics.sleepAngularVelocity)); b.Append(',');
+        Key(b, "max_angular_velocity"); b.Append(F(Physics.maxAngularVelocity)); b.Append(',');
+        Key(b, "min_penetration"); b.Append(F(Physics.minPenetrationForPenalty)); b.Append(',');
+        Key(b, "bounce_threshold"); b.Append(F(Physics.bounceThreshold));
+        b.Append("},");
+
+        Key(b, "bodies"); b.Append('[');
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (i > 0) b.Append(',');
+            Component part = parts[i] as Component;
+            b.Append('{');
+            Key(b, "id"); Str(b, "p" + i.ToString(CultureInfo.InvariantCulture)); b.Append(',');
+            Key(b, "name"); Str(b, part == null ? "<null>" : part.name); b.Append(',');
+            Key(b, "type"); Str(b, part == null ? "<null>" : part.GetType().Name); b.Append(',');
+            object kind = part == null ? null : Get(part, "m_partType");
+            Key(b, "part_type"); Str(b, kind == null ? "?" : kind.ToString()); b.Append(',');
+            Key(b, "layer"); b.Append((part == null ? 0 : part.gameObject.layer).ToString(CultureInfo.InvariantCulture)); b.Append(',');
+            if (part != null)
+            {
+                Key(b, "pos"); Vec(b, part.transform.position); b.Append(',');
+                Key(b, "rot"); Quat(b, part.transform.rotation); b.Append(',');
+                Key(b, "scale"); Vec(b, part.transform.localScale); b.Append(',');
+            }
+            Rigidbody body = part == null ? null : part.rigidbody;
+            Key(b, "rb"); b.Append(body != null ? "true" : "false");
+            if (body != null)
+            {
+                b.Append(',');
+                Key(b, "mass"); b.Append(F(body.mass)); b.Append(',');
+                Key(b, "drag"); b.Append(F(body.drag)); b.Append(',');
+                Key(b, "angular_drag"); b.Append(F(body.angularDrag)); b.Append(',');
+                Key(b, "constraints"); b.Append(((int)body.constraints).ToString(CultureInfo.InvariantCulture)); b.Append(',');
+                Key(b, "kinematic"); b.Append(body.isKinematic ? "true" : "false"); b.Append(',');
+                Key(b, "interpolation"); b.Append(((int)body.interpolation).ToString(CultureInfo.InvariantCulture));
+            }
+            b.Append('}');
+        }
+        b.Append("],");
+
+        Key(b, "colliders"); b.Append('[');
+        bool firstCollider = true;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            Component part = parts[i] as Component;
+            if (part == null) continue;
+            Component[] colliders = part.GetComponentsInChildren(typeof(Collider));
+            for (int j = 0; j < colliders.Length; j++)
+            {
+                Collider c = colliders[j] as Collider;
+                if (c == null) continue;
+                if (!firstCollider) b.Append(',');
+                firstCollider = false;
+                b.Append('{');
+                Key(b, "id"); Str(b, "p" + i.ToString(CultureInfo.InvariantCulture) + ".c" + j.ToString(CultureInfo.InvariantCulture)); b.Append(',');
+                Key(b, "body"); Str(b, "p" + i.ToString(CultureInfo.InvariantCulture)); b.Append(',');
+                Key(b, "type"); Str(b, c.GetType().Name); b.Append(',');
+                Key(b, "enabled"); b.Append(c.enabled ? "true" : "false"); b.Append(',');
+                Key(b, "trigger"); b.Append(c.isTrigger ? "true" : "false"); b.Append(',');
+                Key(b, "bounds_center"); Vec(b, c.bounds.center); b.Append(',');
+                Key(b, "bounds_size"); Vec(b, c.bounds.size); b.Append(',');
+                BoxCollider box = c as BoxCollider;
+                if (box != null)
+                {
+                    Key(b, "size"); Vec(b, box.size); b.Append(',');
+                    Key(b, "center"); Vec(b, box.center); b.Append(',');
+                }
+                SphereCollider sphere = c as SphereCollider;
+                if (sphere != null)
+                {
+                    Key(b, "radius"); b.Append(F(sphere.radius)); b.Append(',');
+                    Key(b, "center"); Vec(b, sphere.center); b.Append(',');
+                }
+                CapsuleCollider capsule = c as CapsuleCollider;
+                if (capsule != null)
+                {
+                    Key(b, "radius"); b.Append(F(capsule.radius)); b.Append(',');
+                    Key(b, "height"); b.Append(F(capsule.height)); b.Append(',');
+                    Key(b, "direction"); b.Append(capsule.direction.ToString(CultureInfo.InvariantCulture)); b.Append(',');
+                    Key(b, "center"); Vec(b, capsule.center); b.Append(',');
+                }
+                MeshCollider mesh = c as MeshCollider;
+                if (mesh != null)
+                {
+                    Key(b, "convex"); b.Append(mesh.convex ? "true" : "false"); b.Append(',');
+                }
+                Key(b, "material"); MaterialJson(b, c.sharedMaterial);
+                b.Append('}');
+            }
+        }
+        b.Append("],");
+
+        Key(b, "materials"); b.Append('{');
+        List<string> materialNames = new List<string>();
+        Dictionary<string, PhysicMaterial> materialMap = new Dictionary<string, PhysicMaterial>();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            Component part = parts[i] as Component;
+            if (part == null) continue;
+            Component[] colliders = part.GetComponentsInChildren(typeof(Collider));
+            for (int j = 0; j < colliders.Length; j++)
+            {
+                Collider c = colliders[j] as Collider;
+                if (c == null || c.sharedMaterial == null) continue;
+                string name = c.sharedMaterial.name;
+                if (!materialMap.ContainsKey(name))
+                {
+                    materialMap[name] = c.sharedMaterial;
+                    materialNames.Add(name);
+                }
+            }
+        }
+        materialNames.Sort(StringComparer.Ordinal);
+        for (int i = 0; i < materialNames.Count; i++)
+        {
+            if (i > 0) b.Append(',');
+            Str(b, materialNames[i]); b.Append(':');
+            MaterialJson(b, materialMap[materialNames[i]]);
+        }
+        b.Append("},");
+
+        Key(b, "joints"); b.Append('[');
+        bool firstJoint = true;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            Component part = parts[i] as Component;
+            if (part == null) continue;
+            Component[] joints = part.GetComponents(typeof(Joint));
+            for (int j = 0; j < joints.Length; j++)
+            {
+                Joint joint = joints[j] as Joint;
+                if (joint == null) continue;
+                if (!firstJoint) b.Append(',');
+                firstJoint = false;
+                b.Append('{');
+                Key(b, "id"); Str(b, "p" + i.ToString(CultureInfo.InvariantCulture) + ".j" + j.ToString(CultureInfo.InvariantCulture)); b.Append(',');
+                Key(b, "type"); Str(b, joint.GetType().Name); b.Append(',');
+                Key(b, "a"); Str(b, "p" + i.ToString(CultureInfo.InvariantCulture)); b.Append(',');
+                Key(b, "b");
+                if (joint.connectedBody != null && bodyIds.ContainsKey(joint.connectedBody))
+                {
+                    Str(b, bodyIds[joint.connectedBody]);
+                }
+                else
+                {
+                    b.Append("null");
+                }
+                b.Append(',');
+                Key(b, "anchor"); Vec(b, joint.anchor); b.Append(',');
+                Key(b, "axis"); Vec(b, joint.axis); b.Append(',');
+                Key(b, "break_force"); b.Append(F(joint.breakForce)); b.Append(',');
+                Key(b, "break_torque"); b.Append(F(joint.breakTorque));
+                HingeJoint hinge = joint as HingeJoint;
+                if (hinge != null)
+                {
+                    b.Append(',');
+                    Key(b, "use_limits"); b.Append(hinge.useLimits ? "true" : "false"); b.Append(',');
+                    Key(b, "limits"); b.Append('{');
+                    Key(b, "min"); b.Append(F(hinge.limits.min)); b.Append(',');
+                    Key(b, "max"); b.Append(F(hinge.limits.max)); b.Append(',');
+                    Key(b, "min_bounce"); b.Append(F(hinge.limits.minBounce)); b.Append(',');
+                    Key(b, "max_bounce"); b.Append(F(hinge.limits.maxBounce));
+                    b.Append('}');
+                }
+                SpringJoint spring = joint as SpringJoint;
+                if (spring != null)
+                {
+                    b.Append(',');
+                    Key(b, "spring"); b.Append('{');
+                    Key(b, "spring"); b.Append(F(spring.spring)); b.Append(',');
+                    Key(b, "damper"); b.Append(F(spring.damper)); b.Append(',');
+                    Key(b, "min"); b.Append(F(spring.minDistance)); b.Append(',');
+                    Key(b, "max"); b.Append(F(spring.maxDistance));
+                    b.Append('}');
+                }
+                b.Append('}');
+            }
+        }
+        b.Append("],");
+
+        Key(b, "contraption"); b.Append('{');
+        Key(b, "parts"); b.Append('[');
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (i > 0) b.Append(',');
+            Str(b, "p" + i.ToString(CultureInfo.InvariantCulture));
+        }
+        b.Append("],");
+        Key(b, "connections"); b.Append('[');
+        List<string> connections = new List<string>();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            Component part = parts[i] as Component;
+            if (part == null) continue;
+            Component[] joints = part.GetComponents(typeof(Joint));
+            for (int j = 0; j < joints.Length; j++)
+            {
+                Joint joint = joints[j] as Joint;
+                if (joint == null || joint.connectedBody == null || !bodyIds.ContainsKey(joint.connectedBody)) continue;
+                string a = "p" + i.ToString(CultureInfo.InvariantCulture);
+                string other = bodyIds[joint.connectedBody];
+                string pair = string.CompareOrdinal(a, other) < 0 ? a + "|" + other : other + "|" + a;
+                if (!connections.Contains(pair)) connections.Add(pair);
+            }
+        }
+        connections.Sort(StringComparer.Ordinal);
+        for (int i = 0; i < connections.Count; i++)
+        {
+            if (i > 0) b.Append(',');
+            string[] ab = connections[i].Split('|');
+            b.Append('[');
+            Str(b, ab[0]); b.Append(',');
+            Str(b, ab[1]);
+            b.Append(']');
+        }
+        b.Append("]},");
+        b.Append("\"events\":[],\"trace\":[]}");
+
+        string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "canonical.json");
+        File.WriteAllText(path, b.ToString(), new UTF8Encoding(false));
+        Write("DUMP wrote " + path + " bytes=" + b.Length.ToString(CultureInfo.InvariantCulture));
     }
 
     public static void Tick(object contraption)
