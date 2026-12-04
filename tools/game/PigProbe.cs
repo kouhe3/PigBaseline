@@ -51,6 +51,8 @@ public static class PigProbe
     static int driveStep;
     static bool driveApplied;
     static int impulseStep = -1;
+    static int[] touchParts = new int[0];
+    static bool touchAll;
     static int impulseBody;
     static Vector3 impulse;
     static bool impulseApplied;
@@ -269,6 +271,23 @@ public static class PigProbe
                 else if (line.StartsWith("drive=", StringComparison.Ordinal))
                 {
                     int.TryParse(line.Substring(6), out driveStep);
+                }
+                else if (line.StartsWith("touch=", StringComparison.Ordinal))
+                {
+                    touchAll = line.Substring(6).Trim() == "all";
+                    string[] fields = line.Substring(6).Split(',');
+                    int count = 0;
+                    int[] parsed = new int[fields.Length];
+                    for (int f = 0; f < fields.Length; f++)
+                    {
+                        int index;
+                        if (int.TryParse(fields[f].Trim(), out index))
+                        {
+                            parsed[count++] = index;
+                        }
+                    }
+                    touchParts = new int[count];
+                    Array.Copy(parsed, touchParts, count);
                 }
                 else if (line.StartsWith("impulse=", StringComparison.Ordinal))
                 {
@@ -916,11 +935,52 @@ public static class PigProbe
             AppendValue(line, "maxF", Get(component, "m_maximumForce"));
             AppendValue(line, "maxV", Get(component, "m_maximumSpeed"));
             AppendValue(line, "timer", Get(component, "m_thrustTimer"));
+            AppendValue(line, "m_force", Get(component, "m_force"));
+            AppendValue(line, "m_boostForce", Get(component, "m_boostForce"));
+            AppendValue(line, "m_ignitionTime", Get(component, "m_ignitionTime"));
+            AppendValue(line, "m_boostDuration", Get(component, "m_boostDuration"));
+            AppendValue(line, "m_boostEndDuration", Get(component, "m_boostEndDuration"));
+            AppendValue(line, "m_enabled", Get(component, "m_enabled"));
+            AppendValue(line, "m_isRotor", Get(component, "m_isRotor"));
+            AppendValue(line, "m_forceDirection", Get(component, "m_forceDirection"));
+            object started = Get(component, "m_timeBoostStarted");
+            if (started is float)
+            {
+                line.Append(" since=").Append(F(Time.time - (float)started));
+            }
+            Vector3 world = ForceDirection(component);
+            line.Append(" fdir=").Append(F(world.x)).Append(',').Append(F(world.y)).Append(',').Append(F(world.z));
             Write(line.ToString());
         }
         catch (Exception error)
         {
             Write("FORCE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static Vector3 ForceDirection(Component part)
+    {
+        try
+        {
+            object direction = Get(part, "m_direction");
+            if (direction is Vector3)
+            {
+                return part.transform.TransformDirection((Vector3)direction);
+            }
+            object forceDirection = Get(part, "m_forceDirection");
+            Type basePart = GameType("BasePart");
+            MethodInfo method = basePart == null ? null : basePart.GetMethod(
+                "GetDirectionVector", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (forceDirection == null || method == null)
+            {
+                return Vector3.zero;
+            }
+            object vector = method.Invoke(null, new object[] { forceDirection });
+            return vector is Vector3 ? part.transform.TransformDirection((Vector3)vector) : Vector3.zero;
+        }
+        catch (Exception)
+        {
+            return Vector3.zero;
         }
     }
 
@@ -1255,6 +1315,7 @@ public static class PigProbe
             traceBuffer.Append(",\"drive\":").Append(driveStep);
             traceBuffer.Append(",\"impulse\":").Append(impulseStep);
             traceBuffer.Append(",\"isolate\":").Append(isolate ? 1 : 0);
+            traceBuffer.Append(",\"touch\":").Append(touchParts.Length);
             traceBuffer.Append("},\"samples\":[");
         }
     }
@@ -1281,6 +1342,31 @@ public static class PigProbe
         catch (Exception error)
         {
             Write("DRIVE impulse ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static void InvokeTouch(Component part)
+    {
+        try
+        {
+            if (part == null)
+            {
+                Write("DRIVE touch null part");
+                return;
+            }
+            MethodInfo method = part.GetType().GetMethod(
+                "OnTouch", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+            if (method == null)
+            {
+                Write("DRIVE no OnTouch on " + part.GetType().Name);
+                return;
+            }
+            method.Invoke(part, null);
+            Write("DRIVE touch " + part.GetType().Name + " " + part.name);
+        }
+        catch (Exception error)
+        {
+            Write("DRIVE touch ERR " + error.GetType().Name + " " + error.Message);
         }
     }
 
@@ -1353,6 +1439,23 @@ public static class PigProbe
                 driveApplied = true;
                 Write("DRIVE activate at sample=" + traceSamples + " t=" + F(relative));
                 InvokeContraption("ActivateAllPoweredParts");
+                if (touchAll && traceParts != null)
+                {
+                    for (int t = 0; t < traceParts.Length; t++)
+                    {
+                        InvokeTouch(traceParts[t]);
+                    }
+                }
+                for (int t = 0; t < touchParts.Length; t++)
+                {
+                    int index = touchParts[t];
+                    if (traceParts == null || index < 0 || index >= traceParts.Length)
+                    {
+                        Write("DRIVE touch bad body " + index);
+                        continue;
+                    }
+                    InvokeTouch(traceParts[index]);
+                }
                 LogPowerParts(traceContraption);
             }
             if (impulseStep > 0 && !impulseApplied && traceSamples >= impulseStep)

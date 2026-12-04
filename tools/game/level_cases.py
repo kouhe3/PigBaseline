@@ -54,6 +54,7 @@ def main():
     parser.add_argument("--trace", type=int, default=0, help="fixed steps to record after the dump")
     parser.add_argument("--drive", type=int, default=0, help="turn powered parts on at this fixed step")
     parser.add_argument("--impulse", default="", help="step,body,fx,fy,fz applied at that fixed step")
+    parser.add_argument("--touch", default="", help="comma-separated part indices to OnTouch at the drive step")
     parser.add_argument("--fps", type=int, default=0, help="pin the frame delta with Time.captureFramerate")
     parser.add_argument("--target", type=int, default=0, help="Application.targetFrameRate (0 = follow --fps)")
     parser.add_argument("--isolate", action="store_true", help="destroy other contraptions before a dataset trace")
@@ -92,6 +93,8 @@ def main():
             lines.append(f"drive={args.drive}")
         if args.impulse:
             lines.append(f"impulse={args.impulse}")
+        if args.touch:
+            lines.append(f"touch={args.touch}")
         if args.fps > 0:
             lines.append(f"fps={args.fps}")
         if args.target > 0:

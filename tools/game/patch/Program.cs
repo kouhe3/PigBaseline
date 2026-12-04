@@ -36,12 +36,23 @@ namespace PigPatch
             ("Bellows", "InitializeEngine", "Initialize"),
         };
 
-        // Capture the force vector that the game hands to PhysX (the argument of the first
+        // Capture the force vector that the game hands to PhysX (the argument of
         // Rigidbody::AddForceAtPosition), so the per-step force law can be checked at runtime.
-        private static readonly (string Type, string Method, string Hook)[] ForceHooks =
-        {
-            ("MotorWheel", "FixedUpdate", "Force"),
-        };
+        // FanPropeller has a rotor recoil branch first, so it takes the last call site.
+        private static readonly (string Type, string Method, string Hook, bool Last)[] ForceHooks =
+        [
+            ("MotorWheel", "FixedUpdate", "Force", false),
+            ("Bellows", "FixedUpdate", "Force", false),
+            ("Rocket", "FixedUpdate", "Force", false),
+            ("FanPropeller", "FixedUpdate", "Force", true),
+        ];
+
+        private static readonly (string Name, string Type, float From, float To, bool Pow)[] Mutants =
+        [
+            ("thrust-exponent", "MotorWheel", 0.4f, 0.45f, true),
+            ("speed-exponent", "MotorWheel", 0.5f, 0.6f, true),
+            ("bellows-window", "Bellows", 0.5f, 0.45f, false),
+        ];
 
         private static int Main(string[] args)
         {
@@ -188,7 +199,7 @@ namespace PigPatch
                 patched++;
             }
 
-            foreach ((string typeName, string methodName, string hookName) in ForceHooks)
+            foreach ((string typeName, string methodName, string hookName, bool last) in ForceHooks)
             {
                 TypeDefinition type = FindType(module, typeName);
                 MethodDefinition method = type == null ? null : FindMethod(type, methodName);
@@ -202,7 +213,7 @@ namespace PigPatch
                     Console.WriteLine($"skip {typeName}::{methodName} force call (already hooked)");
                     continue;
                 }
-                InsertForceHook(method, Import(hookName));
+                InsertForceHook(method, Import(hookName), last);
                 Console.WriteLine($"patched {typeName}::{methodName} force call -> PigProbe.{hookName}");
                 patched++;
             }
@@ -226,24 +237,24 @@ namespace PigPatch
             il.InsertAfter(load, call);
         }
 
-        private static void InsertForceHook(MethodDefinition method, MethodReference hook)
+        private static void InsertForceHook(MethodDefinition method, MethodReference hook, bool last)
         {
             ILProcessor il = method.Body.GetILProcessor();
-            Instruction call = null;
+            List<Instruction> calls = [];
             foreach (Instruction instruction in method.Body.Instructions)
             {
                 if (instruction.OpCode == OpCodes.Callvirt
                     && instruction.Operand is MethodReference target
                     && target.Name == "AddForceAtPosition")
                 {
-                    call = instruction;
-                    break;
+                    calls.Add(instruction);
                 }
             }
-            if (call == null)
+            if (calls.Count == 0)
             {
                 throw new InvalidOperationException("no AddForceAtPosition in " + method.FullName);
             }
+            Instruction call = last ? calls[^1] : calls[0];
             Instruction multiply = null;
             for (Instruction cursor = call.Previous; cursor != null; cursor = cursor.Previous)
             {
@@ -264,13 +275,13 @@ namespace PigPatch
             method.Body.Variables.Add(temp);
             method.Body.MaxStackSize = Math.Max(method.Body.MaxStackSize + 2, 8);
             Instruction[] sequence =
-            {
+            [
                 il.Create(OpCodes.Stloc, temp),
                 il.Create(OpCodes.Ldarg_0),
                 il.Create(OpCodes.Ldloc, temp),
                 il.Create(OpCodes.Call, hook),
                 il.Create(OpCodes.Ldloc, temp),
-            };
+            ];
             Instruction after = multiply;
             foreach (Instruction instruction in sequence)
             {
@@ -287,27 +298,34 @@ namespace PigPatch
                 return 2;
             }
             AssemblyDefinition game = AssemblyDefinition.ReadAssembly(assemblyPath, new ReaderParameters { InMemory = true });
-            TypeDefinition type = FindType(game.MainModule, "MotorWheel");
+            (string Name, string Type, float From, float To, bool Pow) entry = default;
+            bool found = false;
+            foreach ((string name, string typeName, float from, float to, bool pow) in Mutants)
+            {
+                if (name == mutant)
+                {
+                    entry = (name, typeName, from, to, pow);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+            {
+                Console.Error.WriteLine($"unknown mutant {mutant}");
+                return 2;
+            }
+            TypeDefinition type = FindType(game.MainModule, entry.Type);
             MethodDefinition method = type == null ? null : FindMethod(type, "FixedUpdate");
             if (method == null)
             {
-                Console.Error.WriteLine("missing MotorWheel::FixedUpdate");
+                Console.Error.WriteLine($"missing {entry.Type}::FixedUpdate");
                 return 1;
             }
-            switch (mutant)
-            {
-                case "thrust-exponent":
-                    return RewritePow(game, assemblyPath, method, 0.4f, 0.45f, mutant);
-                case "speed-exponent":
-                    return RewritePow(game, assemblyPath, method, 0.5f, 0.6f, mutant);
-                default:
-                    Console.Error.WriteLine($"unknown mutant {mutant}");
-                    return 2;
-            }
+            return RewriteConstant(game, assemblyPath, method, entry.From, entry.To, entry.Pow, mutant);
         }
 
-        private static int RewritePow(
-            AssemblyDefinition game, string assemblyPath, MethodDefinition method, float from, float to, string mutant)
+        private static int RewriteConstant(
+            AssemblyDefinition game, string assemblyPath, MethodDefinition method, float from, float to, bool pow, string mutant)
         {
             int changed = 0;
             foreach (Instruction instruction in method.Body.Instructions)
@@ -320,18 +338,21 @@ namespace PigPatch
                 {
                     continue;
                 }
-                Instruction next = instruction.Next;
-                if (next == null || next.OpCode != OpCodes.Call
-                    || !(next.Operand is MethodReference target) || target.Name != "Pow")
+                if (pow)
                 {
-                    continue;
+                    Instruction next = instruction.Next;
+                    if (next == null || next.OpCode != OpCodes.Call
+                        || !(next.Operand is MethodReference target) || target.Name != "Pow")
+                    {
+                        continue;
+                    }
                 }
                 instruction.Operand = to;
                 changed++;
             }
             if (changed == 0)
             {
-                Console.Error.WriteLine($"{mutant}: constant {from} feeding Pow not found in {method.FullName}");
+                Console.Error.WriteLine($"{mutant}: constant {from} not found in {method.FullName}");
                 return 1;
             }
             game.Write(assemblyPath);
