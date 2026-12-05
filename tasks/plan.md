@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=14 | status=done | date=2026-12-04
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=15 | status=done | date=2026-12-05
 
 ## 范围
 
@@ -130,3 +130,13 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] `pigpatch mutate` 加 `bellows-window`（0.5→0.45），三个变异全部被判 FAIL
 
 结果：F88 / F89，施力件只剩 Fan 的 Left/rotor 分支未测。
+
+## Round 15
+
+- [x] 预注册：RESET 与质量守恒能当判据；负例沿用真实 IL 变异模式
+- [x] `reload=<step>`：调 `GameManager.ReloadCurrentLevel`，重建后 `StartContraption` 再触发 → 第二次 dump（`canonical2.json`）
+- [x] `stop=<step>`：`StopContraption` + 质量日志；`Object.Destroy` 延迟一帧，补测放在下一固定步
+- [x] suite `lifecycle`：reset 用 `compare.py`（PASS）+ stop 的残留/mass 断言，期望值进 `suite-expectations.json`
+- [x] 记录：reload 后 trace 的 contraption 绑定不稳定（parts=7/9 两套），等价判定只用 canonical
+
+结果：F90。生命周期从 partial 升到 measured（出界清理仍是 0 命中）。
