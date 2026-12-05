@@ -33,7 +33,12 @@ public static class PigProbe
     static bool driveAutostart = true;
     static bool configRead;
     static bool dumpRequested;
-    static bool dumped;
+    static int dumpCount;
+    static int reloadStep = -1;
+    static int stopStep = -1;
+    static bool reloadApplied;
+    static bool stopApplied;
+    static int stopAfterAt = -1;
     static int loadIndex = -1;
     static bool loadStarted;
     static bool levelStarted;
@@ -167,7 +172,8 @@ public static class PigProbe
 
     public static void Dump(object contraption)
     {
-        if (!dumpRequested || dumped)
+        int limit = reloadStep > 0 ? 2 : 1;
+        if (!dumpRequested || dumpCount >= limit)
         {
             return;
         }
@@ -179,7 +185,7 @@ public static class PigProbe
         {
             return;
         }
-        dumped = true;
+        dumpCount++;
         try
         {
             DumpCanonical(contraption);
@@ -271,6 +277,14 @@ public static class PigProbe
                 else if (line.StartsWith("drive=", StringComparison.Ordinal))
                 {
                     int.TryParse(line.Substring(6), out driveStep);
+                }
+                else if (line.StartsWith("reload=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(7), out reloadStep);
+                }
+                else if (line.StartsWith("stop=", StringComparison.Ordinal))
+                {
+                    int.TryParse(line.Substring(5), out stopStep);
                 }
                 else if (line.StartsWith("touch=", StringComparison.Ordinal))
                 {
@@ -1284,10 +1298,11 @@ public static class PigProbe
         b.Append("]},");
         b.Append("\"events\":[],\"trace\":[]}");
 
-        string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "canonical.json");
+        string fileName = dumpCount > 1 ? "canonical2.json" : "canonical.json";
+        string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), fileName);
         File.WriteAllText(path, b.ToString(), new UTF8Encoding(false));
         Write("DUMP wrote " + path + " bytes=" + b.Length.ToString(CultureInfo.InvariantCulture));
-        if (traceTicks > 0)
+        if (traceTicks > 0 && dumpCount == 1)
         {
             IList traceSource = Get(contraption, "Parts") as IList;
             traceParts = new Component[traceSource == null ? 0 : traceSource.Count];
@@ -1318,6 +1333,17 @@ public static class PigProbe
             traceBuffer.Append(",\"touch\":").Append(touchParts.Length);
             traceBuffer.Append("},\"samples\":[");
         }
+        if (traceTicks > 0 && dumpCount > 1)
+        {
+            IList rebuilt = Get(contraption, "Parts") as IList;
+            traceParts = new Component[rebuilt == null ? 0 : rebuilt.Count];
+            for (int i = 0; i < traceParts.Length; i++)
+            {
+                traceParts[i] = rebuilt[i] as Component;
+            }
+            traceContraption = contraption;
+            Write("TRACE rebound parts=" + traceParts.Length);
+        }
     }
 
     static void ApplyImpulse()
@@ -1343,6 +1369,72 @@ public static class PigProbe
         {
             Write("DRIVE impulse ERR " + error.GetType().Name + " " + error.Message);
         }
+    }
+
+    static void LogMass(string tag)
+    {
+        try
+        {
+            float total = 0f;
+            int alive = 0;
+            if (traceParts != null)
+            {
+                for (int i = 0; i < traceParts.Length; i++)
+                {
+                    Component part = traceParts[i];
+                    Rigidbody body = part == null ? null : part.rigidbody;
+                    if (body == null)
+                    {
+                        continue;
+                    }
+                    total += body.mass;
+                    alive++;
+                }
+            }
+            Write("MASS " + tag + " parts=" + alive + " mass=" + F(total));
+        }
+        catch (Exception error)
+        {
+            Write("MASS ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static void DoReload()
+    {
+        try
+        {
+            Type manager = GameType("GameManager");
+            object instance = manager == null ? null : Static(manager, "Instance", "m_instance");
+            MethodInfo reload = manager == null ? null : manager.GetMethod(
+                "ReloadCurrentLevel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (instance == null || reload == null)
+            {
+                Write("RELOAD missing GameManager.ReloadCurrentLevel");
+                return;
+            }
+            LogMass("reload-before");
+            ParameterInfo[] parameters = reload.GetParameters();
+            object[] args = parameters.Length == 1 && parameters[0].ParameterType == typeof(bool)
+                ? new object[] { true }
+                : new object[parameters.Length];
+            reload.Invoke(instance, args);
+            if (loadIndex >= 0)
+            {
+                levelStarted = false;
+            }
+            Write("RELOAD invoked");
+        }
+        catch (Exception error)
+        {
+            Write("RELOAD ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static void DoStop()
+    {
+        LogMass("stop-before");
+        InvokeContraption("StopContraption");
+        stopAfterAt = traceSamples + 1;
     }
 
     static void InvokeTouch(Component part)
@@ -1462,6 +1554,21 @@ public static class PigProbe
             {
                 impulseApplied = true;
                 ApplyImpulse();
+            }
+            if (reloadStep > 0 && !reloadApplied && traceSamples >= reloadStep)
+            {
+                reloadApplied = true;
+                DoReload();
+            }
+            if (stopStep > 0 && !stopApplied && traceSamples >= stopStep)
+            {
+                stopApplied = true;
+                DoStop();
+            }
+            if (stopAfterAt > 0 && traceSamples >= stopAfterAt)
+            {
+                stopAfterAt = -1;
+                LogMass("stop-after");
             }
             if (traceSamples >= traceTicks)
             {

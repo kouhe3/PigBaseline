@@ -55,6 +55,8 @@ def main():
     parser.add_argument("--drive", type=int, default=0, help="turn powered parts on at this fixed step")
     parser.add_argument("--impulse", default="", help="step,body,fx,fy,fz applied at that fixed step")
     parser.add_argument("--touch", default="", help="comma-separated part indices to OnTouch at the drive step")
+    parser.add_argument("--reload", type=int, default=0, help="reload the level at this fixed step (second dump)")
+    parser.add_argument("--stop", type=int, default=0, help="StopContraption at this fixed step and log the mass")
     parser.add_argument("--fps", type=int, default=0, help="pin the frame delta with Time.captureFramerate")
     parser.add_argument("--target", type=int, default=0, help="Application.targetFrameRate (0 = follow --fps)")
     parser.add_argument("--isolate", action="store_true", help="destroy other contraptions before a dataset trace")
@@ -71,6 +73,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     config = exe.parent / "pigdrive.txt"
     canonical = exe.parent / "canonical.json"
+    canonical2 = exe.parent / "canonical2.json"
     trace = exe.parent / "trace.json"
     clean = Path(args.clean_save) if args.clean_save else None
 
@@ -95,6 +98,10 @@ def main():
             lines.append(f"impulse={args.impulse}")
         if args.touch:
             lines.append(f"touch={args.touch}")
+        if args.reload > 0:
+            lines.append(f"reload={args.reload}")
+        if args.stop > 0:
+            lines.append(f"stop={args.stop}")
         if args.fps > 0:
             lines.append(f"fps={args.fps}")
         if args.target > 0:
@@ -108,6 +115,8 @@ def main():
             canonical.unlink()
         if trace.exists():
             trace.unlink()
+        if canonical2.exists():
+            canonical2.unlink()
         try:
             subprocess.run([str(exe), "-batchmode"], cwd=str(exe.parent), timeout=args.seconds)
         except subprocess.TimeoutExpired:
@@ -118,6 +127,10 @@ def main():
         target = out / f"{tag}.json"
         shutil.copyfile(canonical, target)
         print(f"{tag} ok {target.stat().st_size} bytes")
+        if canonical2.exists():
+            rebuild = out / f"{tag}-2.json"
+            shutil.copyfile(canonical2, rebuild)
+            print(f"{tag} rebuild {rebuild.stat().st_size} bytes")
         if args.trace > 0 and trace.exists():
             trace_target = out / f"{tag}.trace.json"
             shutil.copyfile(trace, trace_target)
