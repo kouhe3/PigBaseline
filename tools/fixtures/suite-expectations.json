@@ -1,6 +1,10 @@
 {
   "note": "Counts recorded by `python tools/suite.py --write` from the 1.1.0 probe player; the same numbers are quoted by F80/F83. Regenerate after a deliberate content change.",
   "counts": {
+    "lifecycle": {
+      "bodies": 9,
+      "mass": 4.0
+    },
     "load-ds-driving": {
       "bodies": 20,
       "colliders": 30,

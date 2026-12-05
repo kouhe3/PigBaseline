@@ -139,6 +139,20 @@ GAME = [
             },
         ],
     },
+    {
+        "name": "lifecycle",
+        "kind": "lifecycle",
+        "reset": {
+            "tag": "reset",
+            "args": ["--indices", "60", "--trace", "60", "--reload", "10",
+                     "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+        },
+        "stop": {
+            "tag": "stop",
+            "args": ["--indices", "60", "--trace", "60", "--stop", "40",
+                     "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+        },
+    },
 ]
 
 COUNTS = ("bodies", "colliders", "joints")
@@ -376,6 +390,56 @@ def game_mutant(spec, save):
     return True, " ".join(entry["name"] for entry in spec["mutants"]) + " DETECTED"
 
 
+
+def game_lifecycle(spec, save, expected, write):
+    reset = spec["reset"]
+    reset_dir = OUT / spec["name"] / reset["tag"]
+    code, output = run(case_command(reset, reset_dir, save), 240)
+    if code != 0:
+        return False, f"reset run rc={code}: {output.splitlines()[-1] if output else ''}"
+    shutil.copyfile(PROBE_LOG, reset_dir / "pigprobe.log")
+    first, rebuilt = reset_dir / "lvl60.json", reset_dir / "lvl60-2.json"
+    if not rebuilt.exists():
+        return False, "no rebuilt canonical (reload did not re-start the contraption)"
+    code, output = run([PY, "tools/bench/compare.py", str(first), str(rebuilt)], 60)
+    if code != 0:
+        return False, "reset rebuild differs: " + (output.splitlines()[0] if output else "")
+    verdict = output.splitlines()[0]
+
+    stop = spec["stop"]
+    stop_dir = OUT / spec["name"] / stop["tag"]
+    code, output = run(case_command(stop, stop_dir, save), 240)
+    if code != 0:
+        return False, f"stop run rc={code}: {output.splitlines()[-1] if output else ''}"
+    shutil.copyfile(PROBE_LOG, stop_dir / "pigprobe.log")
+    doc = json.loads((stop_dir / "lvl60.json").read_text(encoding="utf-8"))
+    want_mass = sum(body.get("mass") or 0.0 for body in doc["bodies"])
+    masses = {}
+    for line in (stop_dir / "pigprobe.log").read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("MASS stop-"):
+            fields = dict(field.partition("=")[::2] for field in line.split()[2:])
+            masses[line.split()[1]] = (int(fields["parts"]), float(fields["mass"]))
+    if "stop-before" not in masses or "stop-after" not in masses:
+        return False, "no MASS lines"
+    before_parts, before_mass = masses["stop-before"]
+    after_parts, after_mass = masses["stop-after"]
+    snapshot = {"bodies": len(doc["bodies"]), "mass": round(want_mass, 4)}
+    if write:
+        expected[spec["name"]] = snapshot
+    else:
+        pinned = expected.get(spec["name"])
+        if not pinned:
+            return False, "no expectation (run --write)"
+        drift = [f"{key} {snapshot[key]}!={pinned[key]}" for key in ("bodies", "mass")
+                 if key in pinned and abs(snapshot[key] - pinned[key]) > 1e-3]
+        if drift:
+            return False, "; ".join(drift)
+    if abs(before_mass - want_mass) > 1e-3:
+        return False, f"mass before stop {before_mass} != canonical {want_mass}"
+    if after_parts != 0 or after_mass != 0.0:
+        return False, f"parts left after stop: {after_parts} ({after_mass})"
+    return True, f"reset {verdict}, mass {before_mass:g}={want_mass:g}, stop residual 0"
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", choices=("static", "game"), help="run one half only")
@@ -427,6 +491,8 @@ def main():
                     ok, detail = game_force(spec, save)
                 elif spec["kind"] == "mutant":
                     ok, detail = game_mutant(spec, save)
+                elif spec["kind"] == "lifecycle":
+                    ok, detail = game_lifecycle(spec, save, expected, args.write)
                 else:
                     ok, detail = game_determinism(spec, save)
                 results.append((spec["name"], "PASS" if ok else "FAIL", detail, time.time() - start))
