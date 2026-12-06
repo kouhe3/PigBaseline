@@ -47,11 +47,12 @@ namespace PigPatch
             ("FanPropeller", "FixedUpdate", "Force", true),
         ];
 
-        private static readonly (string Name, string Type, float From, float To, bool Pow)[] Mutants =
+        private static readonly (string Name, string Type, string Method, float From, float To, bool Pow)[] Mutants =
         [
-            ("thrust-exponent", "MotorWheel", 0.4f, 0.45f, true),
-            ("speed-exponent", "MotorWheel", 0.5f, 0.6f, true),
-            ("bellows-window", "Bellows", 0.5f, 0.45f, false),
+            ("thrust-exponent", "MotorWheel", "FixedUpdate", 0.4f, 0.45f, true),
+            ("speed-exponent", "MotorWheel", "FixedUpdate", 0.5f, 0.6f, true),
+            ("bellows-window", "Bellows", "FixedUpdate", 0.5f, 0.45f, false),
+            ("body-drag", "BasePart", "EnsureRigidbody", 0.2f, 0.25f, false),
         ];
 
         private static int Main(string[] args)
@@ -298,13 +299,13 @@ namespace PigPatch
                 return 2;
             }
             AssemblyDefinition game = AssemblyDefinition.ReadAssembly(assemblyPath, new ReaderParameters { InMemory = true });
-            (string Name, string Type, float From, float To, bool Pow) entry = default;
+            (string Name, string Type, string Method, float From, float To, bool Pow) entry = default;
             bool found = false;
-            foreach ((string name, string typeName, float from, float to, bool pow) in Mutants)
+            foreach ((string name, string typeName, string methodName, float from, float to, bool pow) in Mutants)
             {
                 if (name == mutant)
                 {
-                    entry = (name, typeName, from, to, pow);
+                    entry = (name, typeName, methodName, from, to, pow);
                     found = true;
                     break;
                 }
@@ -315,10 +316,10 @@ namespace PigPatch
                 return 2;
             }
             TypeDefinition type = FindType(game.MainModule, entry.Type);
-            MethodDefinition method = type == null ? null : FindMethod(type, "FixedUpdate");
+            MethodDefinition method = type == null ? null : FindMethod(type, entry.Method);
             if (method == null)
             {
-                Console.Error.WriteLine($"missing {entry.Type}::FixedUpdate");
+                Console.Error.WriteLine($"missing {entry.Type}::{entry.Method}");
                 return 1;
             }
             return RewriteConstant(game, assemblyPath, method, entry.From, entry.To, entry.Pow, mutant);
