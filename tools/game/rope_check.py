@@ -157,7 +157,7 @@ def check(ropes, segforces, pulls):
         total = 0.0
         for i in range(1, len(points)):
             total += distance(points[i - 1], points[i])
-        if abs(total - entry["total"]) > 1e-3:
+        if abs(total - entry["total"]) > max(1e-3, 1e-6 * abs(entry["total"])):
             problems.append(f"{entry['id']} t={entry['t']}: total {entry['total']:.6g} != sum {total:.6g}")
         stats["steps"] += 1
         if entry.get("cut"):

@@ -61,6 +61,11 @@ public static class PigProbe
     static int impulseBody;
     static Vector3 impulse;
     static bool impulseApplied;
+    static int ropeImpulseStep = -1;
+    static int ropeImpulseRope;
+    static int ropeImpulseSegment;
+    static Vector3 ropeImpulse;
+    static bool ropeImpulseApplied;
     static object traceContraption;
     static int traceSamples;
     static bool traceActive;
@@ -302,6 +307,23 @@ public static class PigProbe
                     }
                     touchParts = new int[count];
                     Array.Copy(parsed, touchParts, count);
+                }
+                else if (line.StartsWith("rope_impulse=", StringComparison.Ordinal))
+                {
+                    string[] fields = line.Substring(13).Split(',');
+                    if (fields.Length >= 6)
+                    {
+                        int.TryParse(fields[0], out ropeImpulseStep);
+                        int.TryParse(fields[1], out ropeImpulseRope);
+                        int.TryParse(fields[2], out ropeImpulseSegment);
+                        float fx = 0f;
+                        float fy = 0f;
+                        float fz = 0f;
+                        float.TryParse(fields[3], NumberStyles.Float, CultureInfo.InvariantCulture, out fx);
+                        float.TryParse(fields[4], NumberStyles.Float, CultureInfo.InvariantCulture, out fy);
+                        float.TryParse(fields[5], NumberStyles.Float, CultureInfo.InvariantCulture, out fz);
+                        ropeImpulse = new Vector3(fx, fy, fz);
+                    }
                 }
                 else if (line.StartsWith("impulse=", StringComparison.Ordinal))
                 {
@@ -1560,6 +1582,7 @@ public static class PigProbe
             traceSamples = 0;
             driveApplied = false;
             impulseApplied = false;
+            ropeImpulseApplied = false;
             traceContraption = contraption;
             lastFixedTime = -1f;
             ApplyTimePolicy();
@@ -1589,6 +1612,32 @@ public static class PigProbe
             }
             traceContraption = contraption;
             Write("TRACE rebound parts=" + traceParts.Length);
+        }
+    }
+
+    static void ApplyRopeImpulse()
+    {
+        try
+        {
+            IList ropes = traceContraption == null ? null : Get(traceContraption, "m_ropes") as IList;
+            if (ropes == null || ropeImpulseRope < 0 || ropeImpulseRope >= ropes.Count)
+            {
+                Write("DRIVE rope_impulse bad rope");
+                return;
+            }
+            List<Rigidbody> segments = RopeSegments(ropes[ropeImpulseRope]);
+            if (ropeImpulseSegment < 0 || ropeImpulseSegment >= segments.Count)
+            {
+                Write("DRIVE rope_impulse bad seg");
+                return;
+            }
+            segments[ropeImpulseSegment].AddForce(ropeImpulse, ForceMode.Impulse);
+            Write("DRIVE rope_impulse r=" + ropeImpulseRope + " seg=" + ropeImpulseSegment
+                + " f=" + F(ropeImpulse.x) + "," + F(ropeImpulse.y) + "," + F(ropeImpulse.z));
+        }
+        catch (Exception error)
+        {
+            Write("DRIVE rope_impulse ERR " + error.GetType().Name + " " + error.Message);
         }
     }
 
@@ -1800,6 +1849,11 @@ public static class PigProbe
             {
                 impulseApplied = true;
                 ApplyImpulse();
+            }
+            if (ropeImpulseStep > 0 && !ropeImpulseApplied && traceSamples >= ropeImpulseStep)
+            {
+                ropeImpulseApplied = true;
+                ApplyRopeImpulse();
             }
             if (reloadStep > 0 && !reloadApplied && traceSamples >= reloadStep)
             {
