@@ -402,6 +402,7 @@ public static class PigProbe
                 return;
             }
             Write("DRIVE load level=" + level);
+            DisableMenuManager();
             load.Invoke(instance, new object[] { level });
             driveState = 1;
         }
@@ -413,6 +414,7 @@ public static class PigProbe
         }
     }
 
+    static float ropeFixedTime = -1f;
     static bool background;
     static bool driverCreated;
 
@@ -1020,10 +1022,28 @@ public static class PigProbe
         return left != null && right != null && left.GetInstanceID() == right.GetInstanceID();
     }
 
+    static void DisableMenuManager()
+    {
+        try
+        {
+            Type managerType = GameType("MenuContraptionManager");
+            UnityEngine.Object manager = managerType == null ? null : UnityEngine.Object.FindObjectOfType(managerType);
+            Behaviour managerBehaviour = manager as Behaviour;
+            if (managerBehaviour != null)
+            {
+                managerBehaviour.enabled = false;
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     static void DestroyOtherContraptions(object keep)
     {
         try
         {
+            DisableMenuManager();
             Type type = GameType("Contraption");
             if (type == null)
             {
@@ -1061,6 +1081,136 @@ public static class PigProbe
         catch (Exception error)
         {
             Write("ISOLATE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static List<Rigidbody> RopeSegments(object rope)
+    {
+        List<Rigidbody> segments = new List<Rigidbody>();
+        IList nodes = Get(rope, "m_nodes") as IList;
+        if (nodes == null)
+        {
+            return segments;
+        }
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            object node = nodes[i];
+            object owner = node == null ? null : Get(node, "gameObject");
+            GameObject go = owner as GameObject;
+            Rigidbody body = go == null ? null : go.rigidbody;
+            if (body != null)
+            {
+                segments.Add(body);
+            }
+        }
+        return segments;
+    }
+
+    static int RopeIndex(object rope, object contraption)
+    {
+        IList ropes = Get(contraption, "m_ropes") as IList;
+        if (ropes == null)
+        {
+            return -1;
+        }
+        for (int i = 0; i < ropes.Count; i++)
+        {
+            if (ReferenceEquals(ropes[i], rope))
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public static void RopeForce(object rope, object body, Vector3 force, int site)
+    {
+        try
+        {
+            Component ropeComponent = rope as Component;
+            Rigidbody rigidbody = body as Rigidbody;
+            if (ropeComponent == null || rigidbody == null)
+            {
+                return;
+            }
+            object contraption = Get(ropeComponent, "contraption");
+            List<Rigidbody> segments = RopeSegments(ropeComponent);
+            int segment = -1;
+            for (int i = 0; i < segments.Count; i++)
+            {
+                if (segments[i] == rigidbody)
+                {
+                    segment = i;
+                    break;
+                }
+            }
+            StringBuilder line = new StringBuilder();
+            line.Append("SEGFORCE r").Append(RopeIndex(ropeComponent, contraption));
+            AppendValue(line, "t", Time.fixedTime);
+            AppendValue(line, "site", site);
+            AppendValue(line, "seg", segment);
+            line.Append(" fv=").Append(F(force.x)).Append(',').Append(F(force.y)).Append(',').Append(F(force.z));
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("SEGFORCE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    static void LogRopes(object contraption)
+    {
+        try
+        {
+            IList ropes = Get(contraption, "m_ropes") as IList;
+            if (ropes == null)
+            {
+                return;
+            }
+            for (int r = 0; r < ropes.Count; r++)
+            {
+                object rope = ropes[r];
+                if (rope == null)
+                {
+                    continue;
+                }
+                List<Rigidbody> segments = RopeSegments(rope);
+                if (segments.Count < 2)
+                {
+                    continue;
+                }
+                float total = 0f;
+                float min = float.MaxValue;
+                float max = 0f;
+                for (int i = 1; i < segments.Count; i++)
+                {
+                    float distance = Vector3.Distance(segments[i].position, segments[i - 1].position);
+                    total += distance;
+                    if (distance < min) min = distance;
+                    if (distance > max) max = distance;
+                }
+                StringBuilder line = new StringBuilder();
+                line.Append("ROPE r").Append(r);
+                AppendValue(line, "t", Time.fixedTime);
+                AppendValue(line, "n", segments.Count);
+                AppendValue(line, "total", total);
+                AppendValue(line, "stretch", Get(rope, "m_previousStretchFactor"));
+                AppendValue(line, "cut", Get(rope, "m_ropeCut"));
+                AppendValue(line, "dmin", min);
+                AppendValue(line, "dmax", max);
+                line.Append(" pos=");
+                for (int i = 0; i < segments.Count; i++)
+                {
+                    if (i > 0) line.Append('|');
+                    Vector3 p = segments[i].position;
+                    line.Append(F(p.x)).Append(',').Append(F(p.y)).Append(',').Append(F(p.z));
+                }
+                Write(line.ToString());
+            }
+        }
+        catch (Exception error)
+        {
+            Write("ROPE ERR " + error.GetType().Name + " " + error.Message);
         }
     }
 
@@ -1691,6 +1841,16 @@ public static class PigProbe
             if (traceActive)
             {
                 RecordTrace();
+            }
+            Component ropeOwner = contraption as Component;
+            Component keepOwner = traceContraption as Component;
+            if (keepOwner == null || ropeOwner == null || SameObject(ropeOwner, keepOwner))
+            {
+                if (Time.fixedTime != ropeFixedTime)
+                {
+                    ropeFixedTime = Time.fixedTime;
+                    LogRopes(contraption);
+                }
             }
             frames++;
             if (frames % Every != 0)

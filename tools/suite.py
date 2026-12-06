@@ -59,6 +59,7 @@ STATIC = [
     ("game-power-check", [PY, "tools/game/power_check.py", "--selftest"]),
     ("game-force-check", [PY, "tools/game/force_check.py", "--selftest"]),
     ("game-spring-check", [PY, "tools/game/spring_check.py", "--selftest"]),
+    ("game-rope-check", [PY, "tools/game/rope_check.py", "--selftest"]),
 ]
 
 GAME = [

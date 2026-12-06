@@ -45,6 +45,14 @@ namespace PigPatch
             ("Bellows", "FixedUpdate", "Force", false),
             ("Rocket", "FixedUpdate", "Force", false),
             ("FanPropeller", "FixedUpdate", "Force", true),
+            ("Rope", "PullEndpoints", "Force", false),
+        ];
+
+        // Per-segment forces in Rope::FixedUpdate are plain AddForce calls; log the receiver,
+        // the vector and the call-site ordinal (drag / attraction / repulsion).
+        private static readonly (string Type, string Method, string Hook)[] BodyForceHooks =
+        [
+            ("Rope", "FixedUpdate", "RopeForce"),
         ];
 
         private static readonly (string Name, string Type, string Method, float From, float To, bool Pow)[] Mutants =
@@ -221,6 +229,25 @@ namespace PigPatch
                 patched++;
             }
 
+            foreach ((string typeName, string methodName, string hookName) in BodyForceHooks)
+            {
+                TypeDefinition type = FindType(module, typeName);
+                MethodDefinition method = type == null ? null : FindMethod(type, methodName);
+                if (method == null || !method.HasBody)
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} (not in this build)");
+                    continue;
+                }
+                if (AlreadyHooked(method, hookName))
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} body force calls (already hooked)");
+                    continue;
+                }
+                InsertBodyForceHook(method, Import(hookName));
+                Console.WriteLine($"patched {typeName}::{methodName} body force calls -> PigProbe.{hookName}");
+                patched++;
+            }
+
             string backup = gameAssembly + ".orig";
             if (!File.Exists(backup))
             {
@@ -290,6 +317,70 @@ namespace PigPatch
             {
                 il.InsertAfter(after, instruction);
                 after = instruction;
+            }
+        }
+
+        private static void InsertBodyForceHook(MethodDefinition method, MethodReference hook)
+        {
+            ILProcessor il = method.Body.GetILProcessor();
+            List<Instruction> calls = [];
+            foreach (Instruction instruction in method.Body.Instructions)
+            {
+                if (instruction.OpCode == OpCodes.Callvirt
+                    && instruction.Operand is MethodReference target
+                    && target.Name == "AddForce")
+                {
+                    calls.Add(instruction);
+                }
+            }
+            if (calls.Count == 0)
+            {
+                throw new InvalidOperationException("no AddForce in " + method.FullName);
+            }
+            int site = 0;
+            foreach (Instruction call in calls)
+            {
+                MethodReference addForce = (MethodReference)call.Operand;
+                Instruction multiply = null;
+                for (Instruction cursor = call.Previous; cursor != null; cursor = cursor.Previous)
+                {
+                    if (cursor.OpCode == OpCodes.Call
+                        && cursor.Operand is MethodReference source
+                        && source.Name == "op_Multiply"
+                        && source.ReturnType.Name == "Vector3")
+                    {
+                        multiply = cursor;
+                        break;
+                    }
+                }
+                if (multiply == null)
+                {
+                    throw new InvalidOperationException("no Vector3 op_Multiply before AddForce in " + method.FullName);
+                }
+                VariableDefinition force = new VariableDefinition(((MethodReference)multiply.Operand).ReturnType);
+                VariableDefinition body = new VariableDefinition(addForce.DeclaringType);
+                method.Body.Variables.Add(force);
+                method.Body.Variables.Add(body);
+                method.Body.MaxStackSize = Math.Max(method.Body.MaxStackSize + 4, 10);
+                Instruction[] sequence =
+                [
+                    il.Create(OpCodes.Stloc, force),
+                    il.Create(OpCodes.Stloc, body),
+                    il.Create(OpCodes.Ldarg_0),
+                    il.Create(OpCodes.Ldloc, body),
+                    il.Create(OpCodes.Ldloc, force),
+                    il.Create(OpCodes.Ldc_I4, site),
+                    il.Create(OpCodes.Call, hook),
+                    il.Create(OpCodes.Ldloc, body),
+                    il.Create(OpCodes.Ldloc, force),
+                ];
+                Instruction after = multiply;
+                foreach (Instruction instruction in sequence)
+                {
+                    il.InsertAfter(after, instruction);
+                    after = instruction;
+                }
+                site++;
             }
         }
 
