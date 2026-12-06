@@ -55,6 +55,12 @@ namespace PigPatch
             ("Rope", "FixedUpdate", "RopeForce"),
         ];
 
+        // Methods whose float return value feeds a force law (MotorWheel::SpeedInDirection).
+        private static readonly (string Type, string Method, string Hook)[] ReturnFloatHooks =
+        [
+            ("MotorWheel", "SpeedInDirection", "MotorSpeed"),
+        ];
+
         private static readonly (string Name, string Type, string Method, float From, float To, bool Pow)[] Mutants =
         [
             ("thrust-exponent", "MotorWheel", "FixedUpdate", 0.4f, 0.45f, true),
@@ -229,6 +235,25 @@ namespace PigPatch
                 patched++;
             }
 
+            foreach ((string typeName, string methodName, string hookName) in ReturnFloatHooks)
+            {
+                TypeDefinition type = FindType(module, typeName);
+                MethodDefinition method = type == null ? null : FindSingleParameter(type, methodName);
+                if (method == null || !method.HasBody)
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} (not in this build)");
+                    continue;
+                }
+                if (AlreadyHooked(method, hookName))
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} return (already hooked)");
+                    continue;
+                }
+                InsertReturnFloatHook(method, Import(hookName));
+                Console.WriteLine($"patched {typeName}::{methodName} return -> PigProbe.{hookName}");
+                patched++;
+            }
+
             foreach ((string typeName, string methodName, string hookName) in BodyForceHooks)
             {
                 TypeDefinition type = FindType(module, typeName);
@@ -317,6 +342,59 @@ namespace PigPatch
             {
                 il.InsertAfter(after, instruction);
                 after = instruction;
+            }
+        }
+
+        private static void InsertReturnFloatHook(MethodDefinition method, MethodReference hook)
+        {
+            ILProcessor il = method.Body.GetILProcessor();
+            List<Instruction> returns = [];
+            foreach (Instruction instruction in method.Body.Instructions)
+            {
+                if (instruction.OpCode == OpCodes.Ret)
+                {
+                    returns.Add(instruction);
+                }
+            }
+            if (returns.Count == 0)
+            {
+                throw new InvalidOperationException("no ret in " + method.FullName);
+            }
+            foreach (Instruction ret in returns)
+            {
+                VariableDefinition temp = new VariableDefinition(method.Module.TypeSystem.Single);
+                method.Body.Variables.Add(temp);
+                method.Body.MaxStackSize = Math.Max(method.Body.MaxStackSize + 2, 6);
+                Instruction[] sequence =
+                [
+                    il.Create(OpCodes.Stloc, temp),
+                    il.Create(OpCodes.Ldarg_0),
+                    il.Create(OpCodes.Ldloc, temp),
+                    il.Create(OpCodes.Call, hook),
+                    il.Create(OpCodes.Ldloc, temp),
+                ];
+                Instruction first = sequence[0];
+                foreach (Instruction instruction in sequence)
+                {
+                    il.InsertBefore(ret, instruction);
+                }
+                foreach (Instruction instruction in method.Body.Instructions)
+                {
+                    if (instruction.Operand == ret)
+                    {
+                        instruction.Operand = first;
+                    }
+                    else if (instruction.Operand is Instruction[] targets)
+                    {
+                        for (int i = 0; i < targets.Length; i++)
+                        {
+                            if (targets[i] == ret)
+                            {
+                                targets[i] = first;
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -518,6 +596,18 @@ namespace PigPatch
                 if (type.Name == name)
                 {
                     return type;
+                }
+            }
+            return null;
+        }
+
+        private static MethodDefinition FindSingleParameter(TypeDefinition type, string name)
+        {
+            foreach (MethodDefinition method in type.Methods)
+            {
+                if (method.Name == name && method.HasParameters && method.Parameters.Count == 1)
+                {
+                    return method;
                 }
             }
             return null;

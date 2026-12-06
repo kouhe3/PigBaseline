@@ -33,7 +33,7 @@ import forces  # noqa: E402
 
 REL = 1e-4
 RAMP_REL = 1e-4
-VECTORS = ("fv", "v", "right", "dir", "fdir", "rotor")
+VECTORS = ("fv", "v", "right", "dir", "fdir", "rotor", "cv")
 SKIP = object()
 
 
@@ -64,9 +64,28 @@ def fan_speed(velocity, direction):
 
 def parse(paths):
     rows = []
+    pending = {}
     for path in paths:
         for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
             line = line.strip()
+            if line.startswith("MOTORSPEED p"):
+                fields = line.split()
+                entry = {"part": fields[1]}
+                for field in fields[2:]:
+                    key, _, raw = field.partition("=")
+                    if key in ("v", "cv"):
+                        if "," in raw:
+                            entry[key] = numbers(raw)
+                        continue
+                    try:
+                        entry[key] = float(raw)
+                    except ValueError:
+                        entry[key] = raw
+                if "t" in entry and "speed" in entry:
+                    # MotorWheel::Update also calls SpeedInDirection later in the same
+                    # fixed step; only the call before the FORCE line belongs to the law.
+                    pending[entry["part"]] = (round(entry["t"], 3), entry["speed"])
+                continue
             if not line.startswith("FORCE p"):
                 continue
             fields = line.split()
@@ -81,6 +100,9 @@ def parse(paths):
                     row[key] = float(raw)
                 except ValueError:
                     row[key] = raw
+            last = pending.get(row["part"])
+            if last is not None and abs(last[0] - round(row.get("t", -1.0), 3)) < 1e-3:
+                row["speed"] = last[1]
             rows.append(row)
     return rows
 
@@ -93,7 +115,13 @@ def expected(row, exponent=0.4):
         if "dir" not in row or "right" not in row:
             return SKIP
         thrust = math.pow(row["timer"], exponent)
-        speed = dot(row["v"], row["right"])
+        if "speed" in row:
+            speed = row["speed"]
+        else:
+            velocity = row["v"]
+            if "cv" in row:
+                velocity = [a - b for a, b in zip(velocity, row["cv"])]
+            speed = dot(velocity, row["right"])
         magnitude = forces.motor_force(thrust, row["maxF"], speed, row["maxV"])
         direction = unit(row["dir"])
     elif kind == "Bellows":

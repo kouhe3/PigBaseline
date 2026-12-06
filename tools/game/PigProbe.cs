@@ -959,6 +959,13 @@ public static class PigProbe
             AppendValue(line, "m_ignitionTime", Get(component, "m_ignitionTime"));
             AppendValue(line, "m_boostDuration", Get(component, "m_boostDuration"));
             AppendValue(line, "m_boostEndDuration", Get(component, "m_boostEndDuration"));
+            object contact = Get(component, "colliderRigidbody");
+            Rigidbody contactBody = contact as Rigidbody;
+            if (contactBody != null)
+            {
+                Vector3 contactVelocity = contactBody.velocity;
+                line.Append(" cv=").Append(F(contactVelocity.x)).Append(',').Append(F(contactVelocity.y)).Append(',').Append(F(contactVelocity.z));
+            }
             AppendValue(line, "m_enabled", Get(component, "m_enabled"));
             AppendValue(line, "m_isRotor", Get(component, "m_isRotor"));
             AppendValue(line, "m_forceDirection", Get(component, "m_forceDirection"));
@@ -1121,6 +1128,41 @@ public static class PigProbe
             }
         }
         return -1;
+    }
+
+    public static void MotorSpeed(object part, float speed)
+    {
+        try
+        {
+            Component component = part as Component;
+            if (component == null)
+            {
+                return;
+            }
+            object contraption = Get(component, "contraption");
+            StringBuilder line = new StringBuilder();
+            line.Append("MOTORSPEED p").Append(PartIndex(contraption, component));
+            AppendValue(line, "t", Time.fixedTime);
+            AppendValue(line, "speed", speed);
+            Rigidbody body = component.rigidbody;
+            if (body != null)
+            {
+                Vector3 velocity = body.velocity;
+                line.Append(" v=").Append(F(velocity.x)).Append(',').Append(F(velocity.y)).Append(',').Append(F(velocity.z));
+            }
+            object contact = Get(component, "colliderRigidbody");
+            Rigidbody contactBody = contact as Rigidbody;
+            if (contactBody != null)
+            {
+                Vector3 velocity = contactBody.velocity;
+                line.Append(" cv=").Append(F(velocity.x)).Append(',').Append(F(velocity.y)).Append(',').Append(F(velocity.z));
+            }
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("MOTORSPEED ERR " + error.GetType().Name + " " + error.Message);
+        }
     }
 
     public static void RopeForce(object rope, object body, Vector3 force, int site)
