@@ -1247,6 +1247,22 @@ public static class PigProbe
                     Vector3 p = segments[i].position;
                     line.Append(F(p.x)).Append(',').Append(F(p.y)).Append(',').Append(F(p.z));
                 }
+                line.Append(" vel=");
+                for (int i = 0; i < segments.Count; i++)
+                {
+                    if (i > 0) line.Append('|');
+                    Vector3 v = segments[i].velocity;
+                    line.Append(F(v.x)).Append(',').Append(F(v.y)).Append(',').Append(F(v.z));
+                }
+                line.Append(" drag=");
+                for (int i = 0; i < segments.Count; i++)
+                {
+                    if (i > 0) line.Append('|');
+                    line.Append(F(segments[i].drag));
+                }
+                line.Append(" left=").Append(PartIndex(contraption, Get(rope, "m_leftPart") as Component));
+                line.Append(" right=").Append(PartIndex(contraption, Get(rope, "m_rightPart") as Component));
+                AppendValue(line, "cut_at", Get(rope, "m_cutIndex"));
                 Write(line.ToString());
             }
         }
