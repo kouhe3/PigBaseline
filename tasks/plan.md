@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=15 | status=done | date=2026-12-05
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=16 | status=done | date=2026-12-05
 
 ## 范围
 
@@ -140,3 +140,11 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] 记录：reload 后 trace 的 contraption 绑定不稳定（parts=7/9 两套），等价判定只用 canonical
 
 结果：F90。生命周期从 partial 升到 measured（出界清理仍是 0 命中）。
+
+## Round 16
+
+- [x] 金样本：lvl60 与 ds-driving 的完整 canonical 入 `tools/fixtures/`，suite 用 `compare.py` 逐项比（C/T 类）
+- [x] load 层负例：`pigpatch mutate body-drag`（`BasePart::EnsureRigidbody` 的 0.2→0.25），金样本比较必须 FAIL 并按 hash 还原
+- [x] `--write` 同时记录计数与金样本；`load-mutant` 用例进套件
+
+结果：F91。契约回归从"只比条数"升级为"比完整文档 + 有必须失败的负例"。
