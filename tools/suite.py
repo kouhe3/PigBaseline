@@ -58,6 +58,7 @@ STATIC = [
     ("bench-validate", [PY, "tools/bench/validate.py", "--selftest"]),
     ("game-power-check", [PY, "tools/game/power_check.py", "--selftest"]),
     ("game-force-check", [PY, "tools/game/force_check.py", "--selftest"]),
+    ("game-spring-check", [PY, "tools/game/spring_check.py", "--selftest"]),
 ]
 
 GAME = [
@@ -158,6 +159,13 @@ GAME = [
             "args": ["--indices", "60", "--trace", "60", "--stop", "40",
                      "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
         },
+    },
+    {
+        "name": "spring",
+        "kind": "spring",
+        "tag": "ds-Driving_EEngine_PWheel_Umbrella",
+        "args": ["--dataset", "Driving_EEngine_PWheel_Umbrella", "--trace", "150",
+                 "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
     },
 ]
 
@@ -340,6 +348,24 @@ def game_power():
     if not PROBE_LOG.exists():
         return False, "no pigprobe.log (run drive-pinned first)"
     code, output = run([PY, "tools/game/power_check.py", str(PROBE_LOG)], 60)
+    return code == 0, output.splitlines()[0] if output else ""
+
+
+def game_spring(spec, save):
+    out_dir = OUT / spec["name"]
+    code, output = run(case_command(spec, out_dir, save), 180)
+    if code != 0:
+        return False, f"runner rc={code}: {output.splitlines()[-1] if output else ''}"
+    canonical = out_dir / f"{spec['tag']}.json"
+    trace = out_dir / f"{spec['tag']}.trace.json"
+    if not canonical.exists() or not trace.exists():
+        return False, "no canonical/trace"
+    shutil.copyfile(PROBE_LOG, out_dir / "pigprobe.log")
+    code, output = run(
+        [PY, "tools/game/spring_check.py", "--log", str(out_dir / "pigprobe.log"),
+         "--canonical", str(canonical), "--trace", str(trace)],
+        60,
+    )
     return code == 0, output.splitlines()[0] if output else ""
 
 
@@ -542,6 +568,8 @@ def main():
                     ok, detail = game_lifecycle(spec, save, expected, args.write)
                 elif spec["kind"] == "load-mutant":
                     ok, detail = game_load_mutant(spec, save)
+                elif spec["kind"] == "spring":
+                    ok, detail = game_spring(spec, save)
                 else:
                     ok, detail = game_determinism(spec, save)
                 results.append((spec["name"], "PASS" if ok else "FAIL", detail, time.time() - start))

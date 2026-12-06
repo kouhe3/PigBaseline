@@ -1255,6 +1255,27 @@ public static class PigProbe
                     Key(b, "max"); b.Append(F(spring.maxDistance));
                     b.Append('}');
                 }
+                ConfigurableJoint configurable = joint as ConfigurableJoint;
+                if (configurable != null)
+                {
+                    SoftJointLimit linear = configurable.linearLimit;
+                    StringBuilder log = new StringBuilder();
+                    log.Append("JOINT p").Append(i.ToString(CultureInfo.InvariantCulture));
+                    log.Append(".j").Append(j.ToString(CultureInfo.InvariantCulture));
+                    log.Append(" ConfigurableJoint");
+                    log.Append(" limit=").Append(F(linear.limit));
+                    log.Append(" spring=").Append(F(linear.spring));
+                    log.Append(" bounce=").Append(F(linear.bounciness));
+                    log.Append(" motion=").Append(((int)configurable.xMotion).ToString(CultureInfo.InvariantCulture));
+                    log.Append(',').Append(((int)configurable.yMotion).ToString(CultureInfo.InvariantCulture));
+                    log.Append(',').Append(((int)configurable.zMotion).ToString(CultureInfo.InvariantCulture));
+                    log.Append(" angular=").Append(((int)configurable.angularXMotion).ToString(CultureInfo.InvariantCulture));
+                    log.Append(',').Append(((int)configurable.angularYMotion).ToString(CultureInfo.InvariantCulture));
+                    log.Append(',').Append(((int)configurable.angularZMotion).ToString(CultureInfo.InvariantCulture));
+                    log.Append(" axis=").Append(F(configurable.axis.x)).Append(',').Append(F(configurable.axis.y)).Append(',').Append(F(configurable.axis.z));
+                    log.Append(" secondary=").Append(F(configurable.secondaryAxis.x)).Append(',').Append(F(configurable.secondaryAxis.y)).Append(',').Append(F(configurable.secondaryAxis.z));
+                    Write(log.ToString());
+                }
                 b.Append('}');
             }
         }
