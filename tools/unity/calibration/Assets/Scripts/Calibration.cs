@@ -4,6 +4,7 @@
 //
 //   test=drag   drag=10   mass=1.1   seconds=3
 //   test=spring mass=1.1  anchor=0.3  spring=30  seconds=3
+//   test=spring mode=dynamic spring=30 seconds=6
 //   test=break  break_force=4.74  ramp=60  seconds=8
 using System;
 using System.Collections.Generic;
@@ -22,6 +23,7 @@ public class Calibration : MonoBehaviour
     private Rigidbody rb;
     private Joint joint;
     private string test = "drag";
+    private string mode = "kinematic";
     private float seconds = 3f;
 
     private static string F(float value)
@@ -66,27 +68,27 @@ public class Calibration : MonoBehaviour
 
     private void Awake()
     {
-        Time.fixedDeltaTime = 0.02f;
+        LoadConfig();
+        Time.fixedDeltaTime = Get("fixed_dt", 0.02f);
         Time.maximumDeltaTime = 0.05f;
-        Physics.solverIterationCount = 6;
+        Physics.solverIterationCount = (int)Get("solver", 6f);
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
         Physics.bounceThreshold = 2f;
         Physics.sleepVelocity = 0.01f;
         Physics.sleepAngularVelocity = 0.01f;
         Physics.maxAngularVelocity = 7f;
         Physics.minPenetrationForPenalty = 0.001f;
-
-        LoadConfig();
         string t;
         if (cfg.TryGetValue("test", out t))
         {
             test = t;
         }
+        cfg.TryGetValue("mode", out mode);
         seconds = Get("seconds", 3f);
 
         log = new StreamWriter(Path.Combine(Root(), "calibration.csv"), false);
         log.WriteLine("test,step,time,value,extra");
-        log.WriteLine("config,0,0," + test + ",");
+        log.WriteLine("config,0,0," + test + "," + mode);
         log.Flush();
 
         if (test == "drag")
@@ -117,6 +119,11 @@ public class Calibration : MonoBehaviour
 
     private void BeginSpring()
     {
+        if (mode == "dynamic")
+        {
+            BeginSpringDynamic();
+            return;
+        }
         float gap = Get("gap", 2f);
         a = GameObject.CreatePrimitive(PrimitiveType.Cube);
         a.transform.position = new Vector3(0f, 50f, 0f);
@@ -133,6 +140,60 @@ public class Calibration : MonoBehaviour
         ConfigurableJoint cj = a.AddComponent<ConfigurableJoint>();
         cj.connectedBody = rb;
         cj.anchor = new Vector3(0f, -Get("anchor", 0.5f), 0f);
+        cj.xMotion = ConfigurableJointMotion.Locked;
+        cj.yMotion = ConfigurableJointMotion.Limited;
+        cj.zMotion = ConfigurableJointMotion.Locked;
+        cj.angularXMotion = ConfigurableJointMotion.Locked;
+        cj.angularYMotion = ConfigurableJointMotion.Locked;
+        cj.angularZMotion = ConfigurableJointMotion.Locked;
+        SoftJointLimit limit = cj.linearLimit;
+        limit.limit = Get("limit", 0f);
+        limit.spring = Get("spring", 30f);
+        limit.bounciness = Get("bounciness", 0f);
+        cj.linearLimit = limit;
+        joint = cj;
+    }
+
+    private void BeginSpringDynamic()
+    {
+        // F34: the endpoint body (mass 1.0, drag 0, angularDrag 0.05, constraints 56,
+        // BoxCollider 0.7 x 0.2 x 1.0 at (0,-0.4,0)). Spring::CreateSpringBody instantiates
+        // it on the spring's own transform, so both bodies start coincident; the spring body
+        // is held still here and the endpoint hangs from the joint under gravity.
+        a = new GameObject("spring");
+        a.transform.position = new Vector3(0f, 50f, 0f);
+        ra = a.AddComponent<Rigidbody>();
+        ra.mass = Get("host_mass", 0.3f);
+        ra.drag = 0f;
+        ra.isKinematic = cfg.ContainsKey("host") == false;
+        if (!ra.isKinematic)
+        {
+            // The game's spring part is dynamic and held by the chassis; suspend it from a
+            // kinematic anchor with a fixed joint so the spring joint still spans two
+            // dynamic bodies.
+            GameObject anchor = new GameObject("anchor");
+            anchor.transform.position = a.transform.position;
+            Rigidbody ranchor = anchor.AddComponent<Rigidbody>();
+            ranchor.isKinematic = true;
+            FixedJoint hold = a.AddComponent<FixedJoint>();
+            hold.connectedBody = ranchor;
+            hold.breakForce = float.PositiveInfinity;
+            hold.breakTorque = float.PositiveInfinity;
+        }
+
+        b = new GameObject("endpoint");
+        b.transform.position = a.transform.position;
+        rb = b.AddComponent<Rigidbody>();
+        rb.mass = Get("endpoint_mass", 1f);
+        rb.drag = 0f;
+        rb.angularDrag = 0.05f;
+        rb.constraints = (RigidbodyConstraints)56;
+        BoxCollider box = b.AddComponent<BoxCollider>();
+        box.size = new Vector3(0.7f, 0.2f, 1f);
+        box.center = new Vector3(0f, -0.4f, 0f);
+
+        ConfigurableJoint cj = a.AddComponent<ConfigurableJoint>();
+        cj.connectedBody = rb;
         cj.xMotion = ConfigurableJointMotion.Locked;
         cj.yMotion = ConfigurableJointMotion.Limited;
         cj.zMotion = ConfigurableJointMotion.Locked;
