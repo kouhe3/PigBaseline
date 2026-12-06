@@ -1,0 +1,11 @@
+{
+  "engine": "4.2.1f4",
+  "joints": {
+    "m_jointConnectionStrengthExtreme": 18.0,
+    "m_jointConnectionStrengthHigh": 10.0,
+    "m_jointConnectionStrengthHighlyExtreme": 30.0,
+    "m_jointConnectionStrengthNormal": 2.369999885559082,
+    "m_jointConnectionStrengthWeak": 2.369999885559082
+  },
+  "turbo": 2.0
+}

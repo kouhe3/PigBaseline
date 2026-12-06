@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
-"""Parse the 1.0 GameData MonoBehaviour with the real Unity 3.5 GUIStyle layout.
+"""Read the GameData MonoBehaviour (joint strengths) from a PC oracle.
+
+Unity 3.5 (1.0/1.1/1.2) is parsed with the hand-written GUIStyle layout; Unity 4.x
+(1.3+) serializes a wider GUIStyle and adds fields, so that layout runs past the end.
+For 4.x the tool asks TypeTreeGeneratorAPI for the script's nodes (from the oracle's own
+Assembly-CSharp) and reads the MonoBehaviour with them.
 
 Run:
   uv run --no-project --with UnityPy python tools/assets/gamedata.py --check
+  uv run --no-project --with UnityPy --with TypeTreeGeneratorAPI python tools/assets/gamedata.py \
+      --oracle bp-1.3.0-pc --fixture tools/fixtures/bp-1.3-gamedata.json --check
   ... --json
   ... --write-fixture
   ... --selftest
@@ -13,6 +20,7 @@ MIT. See NOTICE.md.
 import argparse
 import copy
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -41,6 +49,8 @@ JOINTS = [
     "m_jointConnectionStrengthHigh",
     "m_jointConnectionStrengthExtreme",
 ]
+# Unity 4.x adds a fifth tier (1.3.0 onwards).
+JOINT_EXTRA = "m_jointConnectionStrengthHighlyExtreme"
 
 
 def align4(value):
@@ -142,6 +152,25 @@ def parse(raw):
     return out
 
 
+def engine_version(data_dir):
+    head = (Path(data_dir) / "mainData").read_bytes()[:64]
+    match = re.search(rb"(\d+\.\d+\.\d+[a-z]\d+)", head)
+    return match.group(1).decode("ascii") if match else ""
+
+
+def parse_4x(data_dir, version):
+    import UnityPy
+    from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
+
+    env = UnityPy.load(str(Path(data_dir) / ASSET))
+    obj = find_gamedata(env)
+    generator = TypeTreeGenerator(version)
+    generator.load_local_dll_folder(str(Path(data_dir) / "Managed"))
+    tree = obj.read_typetree(nodes=generator.get_nodes_up("Assembly-CSharp", "GameData"))
+    joints = {name: tree[name] for name in JOINTS + [JOINT_EXTRA] if name in tree}
+    return {"engine": version, "joints": joints, "turbo": tree.get("m_turboChargePowerFactor")}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--oracle", default=DEFAULT_ORACLE)
@@ -155,9 +184,13 @@ def main():
     import UnityPy
 
     data_dir = REPO / "oracle" / args.oracle / "BadPiggies_Data"
-    env = UnityPy.load(str(data_dir / ASSET))
-    obj = find_gamedata(env)
-    actual = parse(obj.get_raw_data())
+    version = engine_version(data_dir)
+    if version.startswith("4."):
+        actual = parse_4x(data_dir, version)
+    else:
+        env = UnityPy.load(str(data_dir / ASSET))
+        obj = find_gamedata(env)
+        actual = parse(obj.get_raw_data())
 
     if args.json:
         print(json.dumps(actual, ensure_ascii=False, indent=2))
@@ -174,10 +207,15 @@ def main():
         if actual != expected:
             print("FAIL gamedata fixture mismatch")
             return 1
-        print(f"PASS gamedata (end {actual['_end_offset']:#x})")
+        if "_end_offset" in actual:
+            print(f"PASS gamedata (end {actual['_end_offset']:#x})")
+        else:
+            print(f"PASS gamedata ({actual['engine']}, joints={len(actual['joints'])}, turbo={actual['turbo']})")
 
     if args.selftest:
-        again = parse(find_gamedata(UnityPy.load(str(data_dir / ASSET))).get_raw_data())
+        again = parse_4x(data_dir, version) if version.startswith("4.") else parse(
+            find_gamedata(UnityPy.load(str(data_dir / ASSET))).get_raw_data()
+        )
         if again != actual:
             print("SELFTEST FAIL: two parses differ")
             return 1
