@@ -69,6 +69,12 @@ GAME = [
         "tag": "ds-Driving_2xEEngine_Umbrella",
     },
     {
+        "name": "load-mutant",
+        "kind": "load-mutant",
+        "args": ["--indices", "60"],
+        "tag": "lvl60",
+    },
+    {
         "name": "drive-pinned",
         "kind": "determinism",
         "expect": "PASS",
@@ -156,6 +162,10 @@ GAME = [
 ]
 
 COUNTS = ("bodies", "colliders", "joints")
+GOLDENS = {
+    "load-lvl60": REPO / "tools" / "fixtures" / "bp-1.1-lvl60-canonical.json",
+    "load-ds-driving": REPO / "tools" / "fixtures" / "bp-1.1-ds-driving-canonical.json",
+}
 
 SELFTEST_DOC = {
     "meta": {"unity": "3.5.6f4"},
@@ -286,9 +296,18 @@ def game_load(spec, save, expected, write):
         return False, "validate: " + output.splitlines()[0]
     actual = counts(doc)
     detail = " ".join(f"{key}={actual[key]}" for key in COUNTS)
+    golden = GOLDENS.get(spec["name"])
     if write:
         expected[spec["name"]] = actual
+        if golden is not None:
+            golden.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(doc, golden)
         return True, detail + " (recorded)"
+    if golden is None or not golden.exists():
+        return False, "no golden canonical (run --write)"
+    code, output = run([PY, "tools/bench/compare.py", str(golden), str(doc)], 120)
+    if code != 0:
+        return False, "golden diff: " + (output.splitlines()[0] if output else "")
     want = expected.get(spec["name"])
     if not want:
         return False, "no expectation (run --write)"
@@ -359,6 +378,34 @@ def restore_player():
     MUTANT_MARKER.unlink()
     print("restored Assembly-CSharp.dll after an interrupted mutant run")
 
+
+
+def game_load_mutant(spec, save):
+    if not PIGPATCH.exists():
+        return False, f"missing {PIGPATCH}"
+    golden = GOLDENS.get("load-lvl60")
+    if golden is None or not golden.exists():
+        return False, "no golden canonical (run --write)"
+    shutil.copyfile(GAME_DLL, DLL_BACKUP)
+    MUTANT_MARKER.write_text("mutant run in progress\n", encoding="utf-8", newline="\n")
+    try:
+        code, output = run([PIGPATCH, "mutate", GAME_DLL, "body-drag"], 120)
+        if code != 0:
+            return False, "mutate body-drag rc=" + str(code)
+        out_dir = OUT / spec["name"]
+        code, output = run(case_command(spec, out_dir, save), 240)
+        if code != 0:
+            return False, f"runner rc={code} after body-drag"
+        code, output = run([PY, "tools/bench/compare.py", str(golden), str(out_dir / "lvl60.json")], 120)
+        if code == 0:
+            return False, "body-drag mutant not caught by the golden compare"
+    finally:
+        shutil.copyfile(DLL_BACKUP, GAME_DLL)
+        if MUTANT_MARKER.exists():
+            MUTANT_MARKER.unlink()
+    if file_hash(GAME_DLL) != file_hash(DLL_BACKUP):
+        return False, "restore failed"
+    return True, "body-drag DETECTED"
 
 def game_mutant(spec, save):
     if not PIGPATCH.exists():
@@ -493,6 +540,8 @@ def main():
                     ok, detail = game_mutant(spec, save)
                 elif spec["kind"] == "lifecycle":
                     ok, detail = game_lifecycle(spec, save, expected, args.write)
+                elif spec["kind"] == "load-mutant":
+                    ok, detail = game_load_mutant(spec, save)
                 else:
                     ok, detail = game_determinism(spec, save)
                 results.append((spec["name"], "PASS" if ok else "FAIL", detail, time.time() - start))
