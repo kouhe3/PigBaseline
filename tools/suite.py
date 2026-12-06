@@ -120,6 +120,16 @@ GAME = [
                 "args": ["--dataset", "C6", "--trace", "60", "--drive", "10", "--touch", "all",
                          "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
             },
+            {
+                "tag": "fan-left",
+                "args": ["--dataset", "Flying_V8s_Fans_Umbrella", "--trace", "60", "--drive", "10",
+                         "--touch", "all", "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "tag": "rotor",
+                "args": ["--dataset", "Flying_2xRotor_Umbrella_TNT_King", "--trace", "60", "--drive", "10",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
         ],
     },
     {
@@ -142,6 +152,18 @@ GAME = [
                 "name": "bellows-window",
                 "tag": "bellows",
                 "args": ["--indices", "15", "--trace", "60", "--drive", "10", "--touch", "all",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "name": "fan-left-exponent",
+                "tag": "fan-left",
+                "args": ["--dataset", "Flying_V8s_Fans_Umbrella", "--trace", "60", "--drive", "10",
+                         "--touch", "all", "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "name": "fan-rotor-blend",
+                "tag": "rotor",
+                "args": ["--dataset", "Flying_2xRotor_Umbrella_TNT_King", "--trace", "60", "--drive", "10",
                          "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
             },
         ],

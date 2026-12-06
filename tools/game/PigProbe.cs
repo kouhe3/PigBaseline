@@ -858,6 +858,8 @@ public static class PigProbe
                 AppendValue(line, "m_enginePower", Get(part, "m_enginePower"));
                 AppendValue(line, "m_maximumForce", Get(part, "m_maximumForce"));
                 AppendValue(line, "powerFactor", Get(part, "powerFactor"));
+                AppendValue(line, "m_enabled", Get(part, "m_enabled"));
+                AppendValue(line, "m_maximumRotationSpeed", Get(part, "m_maximumRotationSpeed"));
                 AppendValue(line, "cc", Get(part, "ConnectedComponent"));
                 Write(line.ToString());
             }
@@ -934,6 +936,7 @@ public static class PigProbe
             Vector3 velocity = body == null ? Vector3.zero : body.velocity;
             Vector3 direction = component.transform.right;
             object lastDirection = Get(component, "m_lastForceDirection");
+            Vector3 world = ForceDirection(component);
             StringBuilder line = new StringBuilder();
             line.Append("FORCE p").Append(PartIndex(contraption, component)).Append(' ').Append(component.GetType().Name);
             AppendValue(line, "t", Time.fixedTime);
@@ -957,12 +960,26 @@ public static class PigProbe
             AppendValue(line, "m_enabled", Get(component, "m_enabled"));
             AppendValue(line, "m_isRotor", Get(component, "m_isRotor"));
             AppendValue(line, "m_forceDirection", Get(component, "m_forceDirection"));
+            object rotorTarget = Get(component, "m_rotorTargetDirection");
+            if (rotorTarget is Vector3)
+            {
+                Vector3 target = (Vector3)rotorTarget;
+                line.Append(" rotor=").Append(F(target.x)).Append(',').Append(F(target.y)).Append(',').Append(F(target.z));
+            }
+            object forceDirection = Get(component, "m_forceDirection");
+            if (forceDirection != null && forceDirection.ToString() == "Left")
+            {
+                Vector3 origin = component.transform.position;
+                origin.z = 0f;
+                RaycastHit hit;
+                float distance = Physics.Raycast(origin, -world, out hit, 1f) ? hit.distance : -1f;
+                line.Append(" cast=").Append(F(distance));
+            }
             object started = Get(component, "m_timeBoostStarted");
             if (started is float)
             {
                 line.Append(" since=").Append(F(Time.time - (float)started));
             }
-            Vector3 world = ForceDirection(component);
             line.Append(" fdir=").Append(F(world.x)).Append(',').Append(F(world.y)).Append(',').Append(F(world.z));
             Write(line.ToString());
         }

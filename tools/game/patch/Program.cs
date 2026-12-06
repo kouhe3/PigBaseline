@@ -53,6 +53,8 @@ namespace PigPatch
             ("speed-exponent", "MotorWheel", "FixedUpdate", 0.5f, 0.6f, true),
             ("bellows-window", "Bellows", "FixedUpdate", 0.5f, 0.45f, false),
             ("body-drag", "BasePart", "EnsureRigidbody", 0.2f, 0.25f, false),
+            ("fan-left-exponent", "FanPropeller", "FixedUpdate", 1.5f, 1.2f, true),
+            ("fan-rotor-blend", "FanPropeller", "FixedUpdate", 0.5f, 0.6f, false),
         ];
 
         private static int Main(string[] args)

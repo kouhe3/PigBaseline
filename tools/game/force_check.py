@@ -8,8 +8,9 @@ the force from those inputs with `tools/il/forces.py` and compares:
   MotorWheel    |F| = thrust * maxF * sqrt(1 - v.right / maxV),  thrust = timer ** 0.4
   Bellows       |F| = bellows_factor(since) * m_boostForce
   Rocket        |F| = rocket_factor(since, ignition, duration, end) * m_boostForce, speed-limited
-  FanPropeller  |F| = limit_force(maxF, v.fdir, maxV)  (rotors and Direction.Left are skipped:
-                their direction blend / raycast boost is not logged)
+  FanPropeller  F = limit_force(maxF, v.fdir, maxV) * fdir, with the rotor direction blend
+                fdir = 0.5 * (fdir + rotorTarget) when dot(fdir, rotorTarget) > 0 and the
+                Left raycast boost 1 + (2 + clamp(dot(v, -fdir), -2, 2)) * (1 - hit)^1.5
 
 The engine computes in float32, so the comparison is relative, not bit equality.
 
@@ -32,7 +33,7 @@ import forces  # noqa: E402
 
 REL = 1e-4
 RAMP_REL = 1e-4
-VECTORS = ("fv", "v", "right", "dir", "fdir")
+VECTORS = ("fv", "v", "right", "dir", "fdir", "rotor")
 SKIP = object()
 
 
@@ -51,6 +52,14 @@ def length(vector):
 def unit(vector):
     size = length(vector)
     return [value / size for value in vector] if size else None
+
+
+def fan_speed(velocity, direction):
+    """|v| * dot(v_hat, dir): the projection the limit compares against m_maximumSpeed."""
+    heading = unit(velocity)
+    if heading is None:
+        return 0.0
+    return length(velocity) * dot(heading, direction)
 
 
 def parse(paths):
@@ -102,11 +111,25 @@ def expected(row, exponent=0.4):
         magnitude = forces.limit_force(factor * row["m_boostForce"], dot(row["v"], row["fdir"]), row["maxV"])
         direction = unit(row["fdir"])
     elif kind == "FanPropeller":
-        if "fdir" not in row or row.get("m_isRotor", 0) != 0 or row.get("m_forceDirection") == "Left":
+        if "fdir" not in row:
             return SKIP
-        magnitude = forces.limit_force(row["maxF"], dot(row["v"], row["fdir"]), row["maxV"])
-        magnitude *= length(row["fdir"])
-        direction = unit(row["fdir"])
+        direction = row["fdir"]
+        if row.get("m_isRotor", 0) != 0:
+            target = row.get("rotor")
+            if not target:
+                return SKIP
+            if dot(direction, target) > 0:
+                direction = [0.5 * (a + b) for a, b in zip(direction, target)]
+        magnitude = forces.limit_force(row["maxF"], fan_speed(row["v"], direction), row["maxV"])
+        factor = 1.0
+        if row.get("m_forceDirection") == "Left":
+            hit = row.get("cast")
+            if hit is None:
+                return SKIP
+            if hit >= 0:
+                speed = min(2.0, max(-2.0, dot(row["v"], [-value for value in direction])))
+                factor = 1.0 + (2.0 + speed) * math.pow(1.0 - hit, 1.5)
+        return [magnitude * factor * value for value in direction], None
     else:
         return SKIP
     if direction is None:
@@ -178,6 +201,12 @@ SELFTEST_ROWS = [
     synth("Rocket", since=3.4, m_boostForce=50.0, m_ignitionTime=1.0, m_boostDuration=3.0,
           m_boostEndDuration=1.0, maxV=18.0, fdir=[1.0, 0.0, 0.0], v=[2.0, 0.0, 0.0]),
     synth("FanPropeller", maxF=41.62158, maxV=17.99852, fdir=[1.0, 0.0, 0.0], v=[3.0, 0.0, 0.0]),
+    synth("FanPropeller", m_isRotor=1, m_forceDirection="Up", maxF=120.0, maxV=7.36,
+          fdir=[0.8, -0.6, 0.0], rotor=[0.8, 1.0, 0.0], v=[0.0, 0.0, 0.0]),
+    synth("FanPropeller", m_forceDirection="Left", maxF=7.0, maxV=3.0,
+          fdir=[1.0, 0.0, 0.0], rotor=[1.0, 0.0, 0.0], v=[0.5, -1.0, 0.0], cast=0.25),
+    synth("FanPropeller", m_forceDirection="Left", maxF=7.0, maxV=3.0,
+          fdir=[1.0, 0.0, 0.0], rotor=[1.0, 0.0, 0.0], v=[0.5, -1.0, 0.0], cast=-1.0),
 ]
 
 
@@ -202,6 +231,10 @@ def selftest():
     )
     expect("timer mutant", ramp_gaps([SELFTEST_ROWS[0], dict(SELFTEST_ROWS[1], timer=0.6)]), True)
     expect("moved force", check([dict(row, fv=[value * 1.05 for value in row["fv"]]) for row in SELFTEST_ROWS])[0], True)
+    boosted = next(row for row in SELFTEST_ROWS if row["class"] == "FanPropeller" and row.get("cast", -1) >= 0)
+    expect("left boost mutant", check([dict(boosted, cast=0.5)])[0], True)
+    rotor = next(row for row in SELFTEST_ROWS if row.get("m_isRotor", 0) != 0)
+    expect("rotor target mutant", check([dict(rotor, rotor=[0.6, 1.0, 0.0])])[0], True)
     print("SELFTEST OK" if not failures else "SELFTEST FAIL")
     return 1 if failures else 0
 
@@ -241,7 +274,17 @@ def main():
     if used == 0:
         print(f"FAIL no checkable FORCE lines ({len(rows)} rows)")
         return 1
-    print(f"PASS lines={used}/{len(rows)} classes={','.join(classes)}")
+    rotor = sum(
+        1 for row in rows
+        if row["class"] == "FanPropeller" and row.get("m_isRotor", 0) != 0
+        and dot(row.get("fdir", [0.0, 0.0, 0.0]), row.get("rotor", [0.0, 0.0, 0.0])) > 0
+    )
+    hits = sum(
+        1 for row in rows
+        if row["class"] == "FanPropeller" and row.get("m_forceDirection") == "Left"
+        and row.get("cast", -1) >= 0
+    )
+    print(f"PASS lines={used}/{len(rows)} classes={','.join(classes)} rotor={rotor} left_hits={hits}")
     return 0
 
 
