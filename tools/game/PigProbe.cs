@@ -1020,6 +1020,65 @@ public static class PigProbe
         }
     }
 
+    // Balloon::FixedUpdate hands the lift vector straight to Rigidbody::AddForce (no call-site
+    // position). m_direction is used as stored, not transform-relative, so the logged fdir is the
+    // raw field: fv = LimitForceForSpeed(m_force, fdir) * fdir.
+    public static void BalloonForce(object part, object body, Vector3 force, int site)
+    {
+        try
+        {
+            Component component = part as Component;
+            if (component == null)
+            {
+                return;
+            }
+            object contraption = Get(component, "contraption");
+            Rigidbody rigidbody = body as Rigidbody;
+            Vector3 velocity = rigidbody == null ? Vector3.zero : rigidbody.velocity;
+            object stored = Get(component, "m_direction");
+            Vector3 direction = stored is Vector3 ? (Vector3)stored : Vector3.up;
+            StringBuilder line = new StringBuilder();
+            line.Append("FORCE p").Append(PartIndex(contraption, component)).Append(' ').Append(component.GetType().Name);
+            AppendValue(line, "t", Time.fixedTime);
+            line.Append(" fv=").Append(F(force.x)).Append(',').Append(F(force.y)).Append(',').Append(F(force.z));
+            line.Append(" v=").Append(F(velocity.x)).Append(',').Append(F(velocity.y)).Append(',').Append(F(velocity.z));
+            line.Append(" fdir=").Append(F(direction.x)).Append(',').Append(F(direction.y)).Append(',').Append(F(direction.z));
+            AppendValue(line, "m_force", Get(component, "m_force"));
+            AppendValue(line, "maxV", Get(component, "m_maximumSpeed"));
+            AppendValue(line, "m_popped", Get(component, "m_popped"));
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("FORCE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    // Sandbag::Drop fires two one-shot impulses: +5·up on the spring's connectedBody (site 0) and
+    // −4·up on the sandbag itself (site 1). OnTouch is the only caller, so this only logs on drop.
+    public static void SandbagDrop(object part, object body, Vector3 force, int site)
+    {
+        try
+        {
+            Component component = part as Component;
+            if (component == null)
+            {
+                return;
+            }
+            object contraption = Get(component, "contraption");
+            StringBuilder line = new StringBuilder();
+            line.Append("FORCE p").Append(PartIndex(contraption, component)).Append(' ').Append(component.GetType().Name);
+            AppendValue(line, "t", Time.fixedTime);
+            line.Append(" fv=").Append(F(force.x)).Append(',').Append(F(force.y)).Append(',').Append(F(force.z));
+            AppendValue(line, "site", site);
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("FORCE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
     static Vector3 ForceDirection(Component part)
     {
         try

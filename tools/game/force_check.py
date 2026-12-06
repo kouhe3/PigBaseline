@@ -11,6 +11,10 @@ the force from those inputs with `tools/il/forces.py` and compares:
   FanPropeller  F = limit_force(maxF, v.fdir, maxV) * fdir, with the rotor direction blend
                 fdir = 0.5 * (fdir + rotorTarget) when dot(fdir, rotorTarget) > 0 and the
                 Left raycast boost 1 + (2 + clamp(dot(v, -fdir), -2, 2)) * (1 - hit)^1.5
+  Balloon       F = limit_force(m_force, |v| * dot(v_hat, fdir), maxV) * fdir
+                (Balloon::LimitForceForSpeed: no limit below maxV, f / (1 + speed - maxV) above)
+  Sandbag       Drop() is a one-shot pair of impulses: +5*up on the spring's connectedBody
+                (site 0) and -4*up on the sandbag (site 1); only OnTouch calls it
 
 The engine computes in float32, so the comparison is relative, not bit equality.
 
@@ -158,6 +162,17 @@ def expected(row, exponent=0.4):
                 speed = min(2.0, max(-2.0, dot(row["v"], [-value for value in direction])))
                 factor = 1.0 + (2.0 + speed) * math.pow(1.0 - hit, 1.5)
         return [magnitude * factor * value for value in direction], None
+    elif kind == "Balloon":
+        if "fdir" not in row:
+            return SKIP
+        direction = row["fdir"]
+        magnitude = forces.limit_force(row["m_force"], fan_speed(row["v"], direction), row["maxV"])
+        return [magnitude * value for value in direction], None
+    elif kind == "Sandbag":
+        site = row.get("site")
+        if site is None:
+            return SKIP
+        return ([0.0, 5.0, 0.0] if int(site) == 0 else [0.0, -4.0, 0.0]), None
     else:
         return SKIP
     if direction is None:
@@ -235,6 +250,10 @@ SELFTEST_ROWS = [
           fdir=[1.0, 0.0, 0.0], rotor=[1.0, 0.0, 0.0], v=[0.5, -1.0, 0.0], cast=0.25),
     synth("FanPropeller", m_forceDirection="Left", maxF=7.0, maxV=3.0,
           fdir=[1.0, 0.0, 0.0], rotor=[1.0, 0.0, 0.0], v=[0.5, -1.0, 0.0], cast=-1.0),
+    synth("Balloon", m_force=11.5, maxV=10.0, fdir=[0.0, 1.0, 0.0], v=[0.0, 2.0, 0.0]),
+    synth("Balloon", m_force=11.5, maxV=10.0, fdir=[0.0, 1.0, 0.0], v=[0.0, 12.0, 0.0]),
+    synth("Sandbag", site=0),
+    synth("Sandbag", site=1),
 ]
 
 

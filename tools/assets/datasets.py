@@ -9,6 +9,7 @@ Run:
   uv run --no-project --with UnityPy python tools/assets/datasets.py
   ... --contain Sandbag,Rope --json
   ... --oracle bp-1.1.0-pc --contain Rope
+  ... --oracle bp-1.1.0-pc --pool
 
 The XML and enum names are Rovio's, not MIT. See NOTICE.md.
 """
@@ -83,6 +84,29 @@ def parse_units(text):
     return units
 
 
+def resource_pool(oracle):
+    """`resources.assets` entries `Resources.LoadAll("MenuContraptions")` can return.
+
+    The container lives in `mainData`'s `ResourceManager`, not next to the TextAssets:
+    most datasets (level carts) are reachable only through a level index.
+    """
+    main_data = REPO / "oracle" / oracle / "BadPiggies_Data" / "mainData"
+    if not main_data.exists():
+        return []
+    env = UnityPy.load(str(main_data))
+    for obj in env.objects:
+        if obj.type.name != "ResourceManager":
+            continue
+        try:
+            tree = obj.read_typetree()
+        except Exception:
+            continue
+        return sorted(
+            name for name, _ in tree.get("m_Container", []) if name.lower().startswith("menucontraptions/")
+        )
+    return []
+
+
 def scan(oracle, contain):
     data_dir = REPO / "oracle" / oracle / "BadPiggies_Data"
     names = part_types(oracle)
@@ -112,6 +136,7 @@ def scan(oracle, contain):
         "parts_total": sum(entry["parts"] for entry in datasets),
         "kinds": dict(sorted(totals.items())),
         "contain": {name: sum(1 for entry in datasets if name in entry["kinds"]) for name in contain},
+        "resource_pool": resource_pool(oracle),
         "hits": hits,
     }
 
@@ -121,7 +146,15 @@ def main():
     parser.add_argument("--oracle", default=DEFAULT_ORACLE)
     parser.add_argument("--contain", default="Sandbag,Rope")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--pool", action="store_true", help="print the Resources/MenuContraptions names and exit")
     args = parser.parse_args()
+
+    if args.pool:
+        pool = resource_pool(args.oracle)
+        print(f"{args.oracle}: {len(pool)} Resources/MenuContraptions entries")
+        for name in pool:
+            print("  " + name)
+        return 0
 
     contain = [item.strip() for item in args.contain.split(",") if item.strip()]
     result = scan(args.oracle, contain)
@@ -130,6 +163,7 @@ def main():
         return 0
 
     print(f"{result['oracle']}: {result['datasets']} datasets, {result['parts_total']} placed parts")
+    print(f"  Resources/MenuContraptions: {len(result['resource_pool'])} loadable by name")
     for name in contain:
         print(f"  {name}: in {result['contain'][name]} dataset(s)")
     print("  kinds:", json.dumps(result["kinds"], ensure_ascii=False))

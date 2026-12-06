@@ -53,6 +53,8 @@ namespace PigPatch
         private static readonly (string Type, string Method, string Hook)[] BodyForceHooks =
         [
             ("Rope", "FixedUpdate", "RopeForce"),
+            ("Balloon", "FixedUpdate", "BalloonForce"),
+            ("Sandbag", "Drop", "SandbagDrop"),
         ];
 
         // Methods whose float return value feeds a force law (MotorWheel::SpeedInDirection).

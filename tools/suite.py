@@ -77,6 +77,32 @@ GAME = [
         "tag": "ds-Driving_2xEEngine_Umbrella",
     },
     {
+        "name": "load-ds-balloon",
+        "kind": "load",
+        "args": ["--dataset", "Flying_Balloon_Float_King"],
+        "tag": "ds-Flying_Balloon_Float_King",
+        "seconds": 15,
+    },
+    {
+        "name": "load-lvl91",
+        "kind": "load",
+        "args": ["--indices", "91"],
+        "tag": "lvl91",
+    },
+    {
+        "name": "load-ds-cartwheel",
+        "kind": "load",
+        "args": ["--dataset", "Driving_2xV8_Umbrella"],
+        "tag": "ds-Driving_2xV8_Umbrella",
+        "seconds": 15,
+    },
+    {
+        "name": "load-lvl110",
+        "kind": "load",
+        "args": ["--indices", "110"],
+        "tag": "lvl110",
+    },
+    {
         "name": "load-mutant",
         "kind": "load-mutant",
         "args": ["--indices", "60"],
@@ -136,6 +162,18 @@ GAME = [
                 "tag": "rotor",
                 "args": ["--dataset", "Flying_2xRotor_Umbrella_TNT_King", "--trace", "60", "--drive", "10",
                          "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "tag": "balloon",
+                "args": ["--dataset", "Flying_Balloon_Float_King", "--trace", "60", "--drive", "10",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+                "seconds": 15,
+            },
+            {
+                "tag": "sandbag",
+                "args": ["--indices", "110", "--trace", "30", "--drive", "10", "--touch", "all",
+                         "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+                "seconds": 20,
             },
         ],
     },
@@ -202,6 +240,10 @@ COUNTS = ("bodies", "colliders", "joints")
 GOLDENS = {
     "load-lvl60": REPO / "tools" / "fixtures" / "bp-1.1-lvl60-canonical.json",
     "load-ds-driving": REPO / "tools" / "fixtures" / "bp-1.1-ds-driving-canonical.json",
+    "load-ds-balloon": REPO / "tools" / "fixtures" / "bp-1.1-ds-balloon-canonical.json",
+    "load-lvl91": REPO / "tools" / "fixtures" / "bp-1.1-lvl91-canonical.json",
+    "load-ds-cartwheel": REPO / "tools" / "fixtures" / "bp-1.1-ds-cartwheel-canonical.json",
+    "load-lvl110": REPO / "tools" / "fixtures" / "bp-1.1-lvl110-canonical.json",
 }
 
 SELFTEST_DOC = {
