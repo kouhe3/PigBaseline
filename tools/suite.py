@@ -175,6 +175,13 @@ GAME = [
                          "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
                 "seconds": 20,
             },
+            {
+                "tag": "tnt",
+                "args": ["--dataset", "Flying_Propeller_Balloons_TNT", "--trace", "30", "--drive", "10",
+                         "--touch", "9", "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+                "seconds": 20,
+                "require": "TNT",
+            },
         ],
     },
     {
@@ -210,6 +217,13 @@ GAME = [
                 "tag": "rotor",
                 "args": ["--dataset", "Flying_2xRotor_Umbrella_TNT_King", "--trace", "60", "--drive", "10",
                          "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+            },
+            {
+                "name": "tnt-exponent",
+                "tag": "tnt",
+                "args": ["--dataset", "Flying_Propeller_Balloons_TNT", "--trace", "30", "--drive", "10",
+                         "--touch", "9", "--isolate", "--wait", "400", "--fps", "50", "--target", "200"],
+                "seconds": 20,
             },
         ],
     },
@@ -450,7 +464,11 @@ def game_force(spec, save):
         log = out_dir / "pigprobe.log"
         shutil.copyfile(PROBE_LOG, log)
         logs.append(str(log))
-    code, output = run([PY, "tools/game/force_check.py", *logs], 60)
+    required = sorted({run_spec["require"] for run_spec in spec["runs"] if run_spec.get("require")})
+    check_command = [PY, "tools/game/force_check.py", *logs]
+    if required:
+        check_command += ["--require-class", ",".join(required)]
+    code, output = run(check_command, 60)
     if code != 0:
         return False, "native: " + (output.splitlines()[0] if output else "no output")
     native = output.splitlines()[0]
@@ -522,8 +540,9 @@ def game_mutant(spec, save):
             log = out_dir / "pigprobe.log"
             shutil.copyfile(PROBE_LOG, log)
             code, output = run([PY, "tools/game/force_check.py", str(log)], 60)
-            if code == 0:
-                return False, f"mutant {mutant} NOT detected ({output.splitlines()[0] if output else ''})"
+            first = output.splitlines()[0] if output else ""
+            if code == 0 or not first.startswith("FAIL ("):
+                return False, f"mutant {mutant} NOT detected ({first})"
             shutil.copyfile(DLL_BACKUP, GAME_DLL)
     finally:
         shutil.copyfile(DLL_BACKUP, GAME_DLL)

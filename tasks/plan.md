@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=16 | status=done | date=2026-12-05
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=17 | status=done | date=2026-12-27
 
 ## 范围
 
@@ -148,3 +148,13 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] `--write` 同时记录计数与金样本；`load-mutant` 用例进套件
 
 结果：F91。契约回归从"只比条数"升级为"比完整文档 + 有必须失败的负例"。
+
+## Round 17
+
+- [x] 预注册 F103：TNT 爆炸的 `Rigidbody::AddForce` 实参与 1.1.0 公式（含 mass<0.1 分支、factor=1/子碰撞体数）
+- [x] `PigProbe.TntForce` 钩 + `pigpatch` 的 `FactorForceHooks`（把 `AddExplosionForce` 的 `ldarg.2` forceFactor 一起传入）
+- [x] `force_check.py` TNT 分支：`fv = factor·m_explosionImpulse/max(d,1)^1.5·k(mass)·normalize(delta)`、`Vector3.Normalize` 的 1e-5 零阈值、`--require-class` 与 TNT selftest 行
+- [x] `forces.tnt_impulse` 加 1.1.0 的 `mass≤0.1 → ×mass` 分支（播放器相等时 `<` 为真，F103）
+- [x] suite `force-law` 加 `tnt` 段（`Flying_Propeller_Balloons_TNT --touch 9`）；`mutant-detected` 加 `tnt-exponent`（`Mathf.Pow` 1.5→1.25）
+
+结果：F103。TNT 的逐步施加律闭合：`force-law` 九段 116,964 行 PASS，六个 IL 变异（含 `tnt-exponent`）全部 DETECTED。

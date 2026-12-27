@@ -15,6 +15,10 @@ the force from those inputs with `tools/il/forces.py` and compares:
                 (Balloon::LimitForceForSpeed: no limit below maxV, f / (1 + speed - maxV) above)
   Sandbag       Drop() is a one-shot pair of impulses: +5*up on the spring's connectedBody
                 (site 0) and -4*up on the sandbag (site 1); only OnTouch calls it
+  TNT           F = factor * m_explosionImpulse / max(|delta|, 1)^1.5 * k(mass) * delta_hat
+                (delta = target.pos - tnt.pos; k = mass below 0.1, mass/0.4 below 0.4, else 1;
+                one AddForce per hit collider, factor is the AddExplosionForce argument, 1.1.0;
+                Vector3.Normalize returns zero for |delta| <= 1e-5, so coincident bodies get 0)
 
 The engine computes in float32, so the comparison is relative, not bit equality.
 
@@ -37,7 +41,7 @@ import forces  # noqa: E402
 
 REL = 1e-4
 RAMP_REL = 1e-4
-VECTORS = ("fv", "v", "right", "dir", "fdir", "rotor", "cv")
+VECTORS = ("fv", "v", "right", "dir", "fdir", "rotor", "cv", "delta")
 SKIP = object()
 
 
@@ -173,6 +177,17 @@ def expected(row, exponent=0.4):
         if site is None:
             return SKIP
         return ([0.0, 5.0, 0.0] if int(site) == 0 else [0.0, -4.0, 0.0]), None
+    elif kind == "TNT":
+        if "delta" not in row or "factor" not in row or "mass" not in row or "m_explosionImpulse" not in row:
+            return SKIP
+        distance = length(row["delta"])
+        if distance <= 1e-5:
+            return [0.0, 0.0, 0.0], None
+        value = forces.tnt_impulse(
+            row["m_explosionImpulse"], distance, row["factor"], row["mass"], tiny_mass=True
+        )
+        direction = unit(row["delta"])
+        return [value * component for component in direction], None
     else:
         return SKIP
     if direction is None:
@@ -254,6 +269,12 @@ SELFTEST_ROWS = [
     synth("Balloon", m_force=11.5, maxV=10.0, fdir=[0.0, 1.0, 0.0], v=[0.0, 12.0, 0.0]),
     synth("Sandbag", site=0),
     synth("Sandbag", site=1),
+    synth("TNT", delta=[0.0, 2.0, 0.0], mass=1.0, factor=1.0, m_explosionImpulse=25.0),
+    synth("TNT", delta=[1.5, 0.0, 0.0], mass=0.2, factor=0.5, m_explosionImpulse=25.0),
+    synth("TNT", delta=[0.0, 0.0, 3.0], mass=0.1, factor=0.25, m_explosionImpulse=25.0),
+    synth("TNT", delta=[0.0, 4.0, 0.0], mass=0.05, factor=1.0, m_explosionImpulse=25.0),
+    synth("TNT", delta=[0.0, 0.0, 0.0], mass=1.0, factor=1.0, m_explosionImpulse=25.0),
+    synth("TNT", delta=[3.8e-6, 3.3e-6, 0.0], mass=1.0, factor=1.0, m_explosionImpulse=25.0),
 ]
 
 
@@ -282,6 +303,13 @@ def selftest():
     expect("left boost mutant", check([dict(boosted, cast=0.5)])[0], True)
     rotor = next(row for row in SELFTEST_ROWS if row.get("m_isRotor", 0) != 0)
     expect("rotor target mutant", check([dict(rotor, rotor=[0.6, 1.0, 0.0])])[0], True)
+    tnt = next(row for row in SELFTEST_ROWS if row["class"] == "TNT" and row.get("mass") == 0.1)
+    expect("tnt balloon mass mutant", check([dict(tnt, mass=0.5)])[0], True)
+    expect("tnt delta mutant", check([dict(tnt, delta=[0.0, 0.0, 2.0])])[0], True)
+    tiny = next(row for row in SELFTEST_ROWS if row["class"] == "TNT" and row.get("mass") == 0.05)
+    expect("tnt tiny branch mutant", check([dict(tiny, mass=0.2)])[0], True)
+    coincident = next(row for row in SELFTEST_ROWS if row["class"] == "TNT" and row.get("delta") == [3.8e-6, 3.3e-6, 0.0])
+    expect("tnt normalize epsilon mutant", check([dict(coincident, delta=[3.0e-5, 0.0, 0.0])])[0], True)
     print("SELFTEST OK" if not failures else "SELFTEST FAIL")
     return 1 if failures else 0
 
@@ -290,6 +318,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("logs", nargs="*")
     parser.add_argument("--mutant", choices=("ramp", "force"), help="run a deliberately wrong law (must be DETECTED)")
+    parser.add_argument("--require-class", default="", help="comma list of classes that must have checkable rows")
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
@@ -321,6 +350,11 @@ def main():
     if used == 0:
         print(f"FAIL no checkable FORCE lines ({len(rows)} rows)")
         return 1
+    required = [item.strip() for item in args.require_class.split(",") if item.strip()]
+    missing = [name for name in required if name not in classes]
+    if missing:
+        print(f"FAIL missing checkable FORCE rows for {','.join(missing)}")
+        return 1
     rotor = sum(
         1 for row in rows
         if row["class"] == "FanPropeller" and row.get("m_isRotor", 0) != 0
@@ -331,7 +365,8 @@ def main():
         if row["class"] == "FanPropeller" and row.get("m_forceDirection") == "Left"
         and row.get("cast", -1) >= 0
     )
-    print(f"PASS lines={used}/{len(rows)} classes={','.join(classes)} rotor={rotor} left_hits={hits}")
+    tnt = sum(1 for row in rows if row["class"] == "TNT" and expected(row, exponent) is not SKIP)
+    print(f"PASS lines={used}/{len(rows)} classes={','.join(classes)} rotor={rotor} left_hits={hits} tnt={tnt}")
     return 0
 
 

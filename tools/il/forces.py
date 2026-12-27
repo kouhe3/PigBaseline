@@ -341,10 +341,15 @@ def bellows_compression(t):
     return 1 + (0.3 - 1) * u
 
 
-def tnt_impulse(impulse, distance, force_factor, mass):
+def tnt_impulse(impulse, distance, force_factor, mass, tiny_mass=False):
+    # 1.0 scales by mass/0.4 below 0.4 only; 1.1.0 adds value *= mass below 0.1. On the
+    # 1.1.0 player the equal boundary takes the below-0.1 branch (0.1f < 0.1f is true in
+    # that runtime), so the branch is written <= here (F103).
     d = max(distance, 1.0)
     value = force_factor * impulse / math.pow(d, 1.5)
-    if mass < 0.4:
+    if tiny_mass and mass <= 0.1:
+        value *= mass
+    elif mass < 0.4:
         value *= mass / 0.4
     return value
 

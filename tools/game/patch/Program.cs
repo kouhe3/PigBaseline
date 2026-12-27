@@ -57,6 +57,14 @@ namespace PigPatch
             ("Sandbag", "Drop", "SandbagDrop"),
         ];
 
+        // TNT::AddExplosionForce(target, forceFactor) hands each hit collider's share to
+        // Rigidbody::AddForce; the share is the second method argument (ldarg.2), so pass it
+        // to the hook along with the vector and the target body.
+        private static readonly (string Type, string Method, string Hook)[] FactorForceHooks =
+        [
+            ("TNT", "AddExplosionForce", "TntForce"),
+        ];
+
         // Methods whose float return value feeds a force law (MotorWheel::SpeedInDirection).
         private static readonly (string Type, string Method, string Hook)[] ReturnFloatHooks =
         [
@@ -71,6 +79,7 @@ namespace PigPatch
             ("body-drag", "BasePart", "EnsureRigidbody", 0.2f, 0.25f, false),
             ("fan-left-exponent", "FanPropeller", "FixedUpdate", 1.5f, 1.2f, true),
             ("fan-rotor-blend", "FanPropeller", "FixedUpdate", 0.5f, 0.6f, false),
+            ("tnt-exponent", "TNT", "AddExplosionForce", 1.5f, 1.25f, true),
         ];
 
         private static int Main(string[] args)
@@ -275,6 +284,25 @@ namespace PigPatch
                 patched++;
             }
 
+            foreach ((string typeName, string methodName, string hookName) in FactorForceHooks)
+            {
+                TypeDefinition type = FindType(module, typeName);
+                MethodDefinition method = type == null ? null : FindMethodWithParameters(type, methodName, 2);
+                if (method == null || !method.HasBody)
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} (not in this build)");
+                    continue;
+                }
+                if (AlreadyHooked(method, hookName))
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} factor force call (already hooked)");
+                    continue;
+                }
+                InsertFactorForceHook(method, Import(hookName));
+                Console.WriteLine($"patched {typeName}::{methodName} factor force call -> PigProbe.{hookName}");
+                patched++;
+            }
+
             string backup = gameAssembly + ".orig";
             if (!File.Exists(backup))
             {
@@ -464,6 +492,66 @@ namespace PigPatch
             }
         }
 
+        private static void InsertFactorForceHook(MethodDefinition method, MethodReference hook)
+        {
+            ILProcessor il = method.Body.GetILProcessor();
+            Instruction call = null;
+            foreach (Instruction instruction in method.Body.Instructions)
+            {
+                if (instruction.OpCode == OpCodes.Callvirt
+                    && instruction.Operand is MethodReference target
+                    && target.Name == "AddForce")
+                {
+                    call = instruction;
+                    break;
+                }
+            }
+            if (call == null)
+            {
+                throw new InvalidOperationException("no AddForce in " + method.FullName);
+            }
+            MethodReference addForce = (MethodReference)call.Operand;
+            Instruction multiply = null;
+            for (Instruction cursor = call.Previous; cursor != null; cursor = cursor.Previous)
+            {
+                if (cursor.OpCode == OpCodes.Call
+                    && cursor.Operand is MethodReference source
+                    && source.Name == "op_Multiply"
+                    && source.ReturnType.Name == "Vector3")
+                {
+                    multiply = cursor;
+                    break;
+                }
+            }
+            if (multiply == null)
+            {
+                throw new InvalidOperationException("no Vector3 op_Multiply before AddForce in " + method.FullName);
+            }
+            VariableDefinition force = new VariableDefinition(((MethodReference)multiply.Operand).ReturnType);
+            VariableDefinition body = new VariableDefinition(addForce.DeclaringType);
+            method.Body.Variables.Add(force);
+            method.Body.Variables.Add(body);
+            method.Body.MaxStackSize = Math.Max(method.Body.MaxStackSize + 4, 10);
+            Instruction[] sequence =
+            [
+                il.Create(OpCodes.Stloc, force),
+                il.Create(OpCodes.Stloc, body),
+                il.Create(OpCodes.Ldarg_0),
+                il.Create(OpCodes.Ldarg_2),
+                il.Create(OpCodes.Ldloc, body),
+                il.Create(OpCodes.Ldloc, force),
+                il.Create(OpCodes.Call, hook),
+                il.Create(OpCodes.Ldloc, body),
+                il.Create(OpCodes.Ldloc, force),
+            ];
+            Instruction after = multiply;
+            foreach (Instruction instruction in sequence)
+            {
+                il.InsertAfter(after, instruction);
+                after = instruction;
+            }
+        }
+
         private static int Mutate(string assemblyPath, string mutant)
         {
             if (!File.Exists(assemblyPath))
@@ -489,7 +577,7 @@ namespace PigPatch
                 return 2;
             }
             TypeDefinition type = FindType(game.MainModule, entry.Type);
-            MethodDefinition method = type == null ? null : FindMethod(type, entry.Method);
+            MethodDefinition method = type == null ? null : FindMethodByName(type, entry.Method);
             if (method == null)
             {
                 Console.Error.WriteLine($"missing {entry.Type}::{entry.Method}");
@@ -624,6 +712,30 @@ namespace PigPatch
                     return method;
                 }
                 if (method.Name == name && !method.HasParameters)
+                {
+                    return method;
+                }
+            }
+            return null;
+        }
+
+        private static MethodDefinition FindMethodByName(TypeDefinition type, string name)
+        {
+            foreach (MethodDefinition method in type.Methods)
+            {
+                if (method.Name == name && method.HasBody)
+                {
+                    return method;
+                }
+            }
+            return null;
+        }
+
+        private static MethodDefinition FindMethodWithParameters(TypeDefinition type, string name, int count)
+        {
+            foreach (MethodDefinition method in type.Methods)
+            {
+                if (method.Name == name && method.HasParameters && method.Parameters.Count == count)
                 {
                     return method;
                 }

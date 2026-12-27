@@ -1079,6 +1079,38 @@ public static class PigProbe
         }
     }
 
+    // TNT::AddExplosionForce hands one impulse per hit collider to Rigidbody::AddForce:
+    // value = forceFactor * m_explosionImpulse / max(d, 1)^1.5, scaled by mass/0.4 below 0.4
+    // (1.1.0 also scales by mass below 0.1). forceFactor is the method argument itself, so the
+    // logged inputs and the logged vector belong to the same call.
+    public static void TntForce(object part, float forceFactor, object body, Vector3 force)
+    {
+        try
+        {
+            Component component = part as Component;
+            Rigidbody rigidbody = body as Rigidbody;
+            if (component == null || rigidbody == null)
+            {
+                return;
+            }
+            object contraption = Get(component, "contraption");
+            Vector3 delta = rigidbody.transform.position - component.transform.position;
+            StringBuilder line = new StringBuilder();
+            line.Append("FORCE p").Append(PartIndex(contraption, component)).Append(' ').Append(component.GetType().Name);
+            AppendValue(line, "t", Time.fixedTime);
+            line.Append(" fv=").Append(F(force.x)).Append(',').Append(F(force.y)).Append(',').Append(F(force.z));
+            line.Append(" delta=").Append(F(delta.x)).Append(',').Append(F(delta.y)).Append(',').Append(F(delta.z));
+            AppendValue(line, "factor", forceFactor);
+            AppendValue(line, "m_explosionImpulse", Get(component, "m_explosionImpulse"));
+            AppendValue(line, "mass", rigidbody.mass);
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("FORCE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
     static Vector3 ForceDirection(Component part)
     {
         try
