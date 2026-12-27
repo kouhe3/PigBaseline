@@ -41,7 +41,11 @@ import forces  # noqa: E402
 
 REL = 1e-4
 RAMP_REL = 1e-4
-VECTORS = ("fv", "v", "right", "dir", "fdir", "rotor", "cv", "delta")
+# Tail/Wings angles come from float32 acos near dot=1 times the ResponseCurve slope;
+# measured residuals against the logs reach 1.5e-3 relative, so the lift rows use 5e-3.
+LIFT_REL = 5e-3
+LIFT_ABS = 1e-2
+VECTORS = ("fv", "v", "right", "dir", "fdir", "rotor", "cv", "delta", "up", "forward", "at", "pos", "wdir", "wind")
 SKIP = object()
 
 
@@ -74,6 +78,7 @@ def parse(paths):
     rows = []
     pending = {}
     for path in paths:
+        winds = {}
         for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
             line = line.strip()
             if line.startswith("MOTORSPEED p"):
@@ -94,6 +99,22 @@ def parse(paths):
                     # fixed step; only the call before the FORCE line belongs to the law.
                     pending[entry["part"]] = (round(entry["t"], 3), entry["speed"])
                 continue
+            if line.startswith("FORCEIN p"):
+                fields = line.split()
+                wind = None
+                stamp = None
+                for field in fields[3:]:
+                    key, _, raw = field.partition("=")
+                    if key == "t":
+                        try:
+                            stamp = round(float(raw), 3)
+                        except ValueError:
+                            pass
+                    elif key == "wind" and "," in raw:
+                        wind = numbers(raw)
+                if wind is not None and stamp is not None:
+                    winds[(fields[1], stamp)] = wind
+                continue
             if not line.startswith("FORCE p"):
                 continue
             fields = line.split()
@@ -111,6 +132,10 @@ def parse(paths):
             last = pending.get(row["part"])
             if last is not None and abs(last[0] - round(row.get("t", -1.0), 3)) < 1e-3:
                 row["speed"] = last[1]
+            if "t" in row:
+                wind = winds.get((row["part"], round(row["t"], 3)))
+                if wind is not None:
+                    row["wind"] = wind
             rows.append(row)
     return rows
 
@@ -177,7 +202,7 @@ def expected(row, exponent=0.4):
         if site is None:
             return SKIP
         return ([0.0, 5.0, 0.0] if int(site) == 0 else [0.0, -4.0, 0.0]), None
-    elif kind == "TNT":
+    elif kind in ("TNT", "TNTBox"):
         if "delta" not in row or "factor" not in row or "mass" not in row or "m_explosionImpulse" not in row:
             return SKIP
         distance = length(row["delta"])
@@ -188,6 +213,42 @@ def expected(row, exponent=0.4):
         )
         direction = unit(row["delta"])
         return [value * component for component in direction], None
+    elif kind in ("Umbrella", "PoweredUmbrella"):
+        if "site" not in row or "wind" not in row or "up" not in row or "right" not in row:
+            return SKIP
+        site = int(row["site"])
+        velocity = [a - b for a, b in zip(row["v"], row["wind"])]
+        if site == 0:
+            return forces.umbrella_drag(velocity, row["up"], 1.0, velocity, row["right"]), None
+        if site == 1:
+            return forces.umbrella_drag(velocity, row["right"], 0.5, row["up"], velocity), None
+        if site == 2:
+            if "maxF" not in row:
+                return SKIP
+            return [row["maxF"] * value for value in row["up"]], None
+        if site == 3:
+            if "maxF" not in row:
+                return SKIP
+            return [-0.2 * row["maxF"] * value for value in row["up"]], None
+        return SKIP
+    elif kind in ("Tail", "Wings"):
+        if "wind" not in row or "right" not in row or "forward" not in row or "liftConstant" not in row:
+            return SKIP
+        velocity = [a - b for a, b in zip(row["v"], row["wind"])]
+        flipped = row.get("flipped", 0) != 0
+        if kind == "Tail":
+            return forces.tail_lift(velocity, row["right"], row["forward"], flipped, row["liftConstant"]), None
+        return forces.lift_force(
+            velocity, row["right"], row["forward"], flipped, row["liftConstant"], forces.WINGS_LIFT_CURVE
+        ), None
+    elif kind == "WindArea":
+        if "wdir" not in row or "pos" not in row or "m_windPowerFactor" not in row:
+            return SKIP
+        return forces.wind_force(row["wdir"], row["pos"], row["m_windPowerFactor"]), None
+    elif kind == "Frame":
+        if "dt" not in row or not row.get("isInWater"):
+            return SKIP
+        return forces.frame_buoyancy(row["dt"]), None
     else:
         return SKIP
     if direction is None:
@@ -205,7 +266,9 @@ def check(rows, force_scale=1.0, exponent=0.4):
         predicted, thrust = result
         used += 1
         wanted = [value * force_scale for value in predicted]
-        if not all(math.isclose(a, b, rel_tol=REL, abs_tol=1e-4) for a, b in zip(row["fv"], wanted)):
+        rel = LIFT_REL if row["class"] in ("Tail", "Wings") else REL
+        absolute = LIFT_ABS if row["class"] in ("Tail", "Wings") else 1e-4
+        if not all(math.isclose(a, b, rel_tol=rel, abs_tol=absolute) for a, b in zip(row["fv"], wanted)):
             problems.append(
                 f"line {index} {row['part']} {row['class']}: force "
                 f"({row['fv'][0]:.6g},{row['fv'][1]:.6g},{row['fv'][2]:.6g}) != "
@@ -275,6 +338,21 @@ SELFTEST_ROWS = [
     synth("TNT", delta=[0.0, 4.0, 0.0], mass=0.05, factor=1.0, m_explosionImpulse=25.0),
     synth("TNT", delta=[0.0, 0.0, 0.0], mass=1.0, factor=1.0, m_explosionImpulse=25.0),
     synth("TNT", delta=[3.8e-6, 3.3e-6, 0.0], mass=1.0, factor=1.0, m_explosionImpulse=25.0),
+    synth("TNTBox", delta=[0.0, 2.0, 0.0], mass=1.0, factor=1.0, m_explosionImpulse=25.0),
+    synth("Umbrella", site=0, v=[2.0, -0.5, 0.0], wind=[0.0, 0.0, 0.0], up=[0.0, 1.0, 0.0],
+          right=[1.0, 0.0, 0.0], m_open=1, m_enabled=0),
+    synth("Umbrella", site=1, v=[2.0, -0.5, 0.0], wind=[0.0, 0.0, 0.0], up=[0.0, 1.0, 0.0],
+          right=[1.0, 0.0, 0.0], m_open=1, m_enabled=0),
+    synth("Umbrella", site=2, v=[0.0, 0.0, 0.0], wind=[0.0, 0.0, 0.0], up=[0.0, 1.0, 0.0],
+          right=[1.0, 0.0, 0.0], maxF=20.0, m_open=1, m_enabled=1),
+    synth("Umbrella", site=3, v=[0.0, 0.0, 0.0], wind=[0.0, 0.0, 0.0], up=[0.0, 1.0, 0.0],
+          right=[1.0, 0.0, 0.0], maxF=20.0, m_open=0, m_enabled=1),
+    synth("Tail", v=[0.5, -3.0, 0.0], wind=[0.0, 0.0, 0.0], right=[1.0, 0.0, 0.0],
+          forward=[0.0, 0.0, 1.0], flipped=0, liftConstant=0.2),
+    synth("Wings", v=[4.0, 1.5, 0.0], wind=[0.0, 0.0, 0.0], right=[1.0, 0.0, 0.0],
+          forward=[0.0, 0.0, 1.0], flipped=0, liftConstant=0.8),
+    synth("WindArea", wdir=[1.0, 2.0, 0.0], pos=[0.0, 0.0, 0.0], m_windPowerFactor=2.0),
+    synth("Frame", dt=0.02, isInWater=1),
 ]
 
 
@@ -310,6 +388,20 @@ def selftest():
     expect("tnt tiny branch mutant", check([dict(tiny, mass=0.2)])[0], True)
     coincident = next(row for row in SELFTEST_ROWS if row["class"] == "TNT" and row.get("delta") == [3.8e-6, 3.3e-6, 0.0])
     expect("tnt normalize epsilon mutant", check([dict(coincident, delta=[3.0e-5, 0.0, 0.0])])[0], True)
+    tntbox = next(row for row in SELFTEST_ROWS if row["class"] == "TNTBox")
+    expect("tntbox mass mutant", check([dict(tntbox, mass=0.2)])[0], True)
+    umbrella = next(row for row in SELFTEST_ROWS if row["class"] == "Umbrella" and row.get("site") == 2)
+    expect("umbrella maxF mutant", check([dict(umbrella, maxF=25.0)])[0], True)
+    drag = next(row for row in SELFTEST_ROWS if row["class"] == "Umbrella" and row.get("site") == 0)
+    expect("umbrella drag velocity mutant", check([dict(drag, v=[2.0, -1.0, 0.0])])[0], True)
+    wings = next(row for row in SELFTEST_ROWS if row["class"] == "Wings")
+    expect("wings lift constant mutant", check([dict(wings, liftConstant=0.9)])[0], True)
+    tail = next(row for row in SELFTEST_ROWS if row["class"] == "Tail")
+    expect("tail flip mutant", check([dict(tail, flipped=1)])[0], True)
+    wind = next(row for row in SELFTEST_ROWS if row["class"] == "WindArea")
+    expect("wind power mutant", check([dict(wind, m_windPowerFactor=1.0)])[0], True)
+    frame = next(row for row in SELFTEST_ROWS if row["class"] == "Frame")
+    expect("frame dt mutant", check([dict(frame, dt=0.01)])[0], True)
     print("SELFTEST OK" if not failures else "SELFTEST FAIL")
     return 1 if failures else 0
 

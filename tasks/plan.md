@@ -1,6 +1,6 @@
 # Plan — PigBaseline
 
-gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=17 | status=done | date=2026-12-27
+gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe sha256 e6784e87…) | criteria=`python tools/suite.py --only static` | round=18 | status=done | date=2026-12-27
 
 ## 范围
 
@@ -158,3 +158,16 @@ gate: passed | mode=改造后做 | oracle=`oracle/bp-1.0.0-pc` (BadPiggies.exe s
 - [x] suite `force-law` 加 `tnt` 段（`Flying_Propeller_Balloons_TNT --touch 9`）；`mutant-detected` 加 `tnt-exponent`（`Mathf.Pow` 1.5→1.25）
 
 结果：F103。TNT 的逐步施加律闭合：`force-law` 九段 116,964 行 PASS，六个 IL 变异（含 `tnt-exponent`）全部 DETECTED。
+
+## Round 18
+
+- [x] 预注册 F104：1.1.0 的 Umbrella / PoweredUmbrella `FixedUpdate` 四个 `AddForce*` 调用点在运行时按 IL 公式复算（开伞阻力 `sign·k·|v_rel·dir|²`、±60 clamp；`m_enabled` 时 `m_maximumForce·up` / `−0.2·m_maximumForce·up`），负例 = 真实 IL 变异必须 DETECTED
+- [x] `PigProbe`：`ForceSite`/`ForceSiteAt`（4 个调用点带 site）+ `WindInput`（入口 WindVelocity 快照）+ `touch2=`（第二次 OnTouch）；`pigpatch` 的 `SiteForceHooks`/`WindSnapshotHooks` 按签名弹栈取参（不依赖 op_Multiply）
+- [x] `forces.py`：新增 9 个 IL 方法序列（Umbrella/PoweredUmbrella `FixedUpdate`+`InitializeEngine`、Tail/Wings `FixedUpdate`+`Start` 曲线、WindArea）+ 2 个 OPTIONAL_CHECKS（TNTBox::AddExplosionForce、Frame::FixedUpdate）+ 7 个数值用例；`force_check.py` 新分支与 selftest（Tail/Wings 容差 5e-3/1e-2）
+- [x] suite `force-law` 加 `umbrella`（`Driving_2xEEngine_Umbrella --touch 13 --touch2 30,13`）与 `wings`（`Flying_Wings_TNT`）两段；`mutant-detected` 加 `umbrella-drag`/`wings-lift-curve`/`tail-angle-offset`；static 加 `il-forces-1.1`
+- [x] 预注册 F105：Tail / Wings 升力（`v_rel = v − WindVelocity`、攻角符号、`ResponseCurve.Get`、`liftConstant·|v_rel|²·coef·Cross(forward, v̂)`、100 clamp）运行时逐行 PASS
+- [x] 预注册 F106：TNTBox 爆炸律 IL 锁 + checker 分支（运行时未触发 → unmeasured + 回流条件：能撞到 TNTBox 的关卡/摆位路径）
+- [x] 预注册 F107：WindArea / Frame 施力律 IL 锁（运行时 unmeasured：探针 `--indices` 不走 `SetGameState(Running)`、WindArea 不在出生车触发区；Frame 需 Water trigger）
+- [x] 预注册 F108：JetEngine / Effector 在 1.1.0/1.2.0/1.3.0/1.5.1 关卡场景 0 实例 → `unmeasured` + 回流条件
+
+结果：F104–F108。Umbrella/PoweredUmbrella（site 0/1/2/3 全分支）与 Tail/Wings 升力在 1.1.0 运行时闭合：`force-law` 十一段 189,812 行 PASS，`mutant-detected` 九个真实 IL 变异全 DETECTED；TNTBox/WindArea/Frame 运行时与 JetEngine/Effector 记为 unmeasured 并带回流条件。

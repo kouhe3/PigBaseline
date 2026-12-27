@@ -56,6 +56,7 @@ def main():
     parser.add_argument("--impulse", default="", help="step,body,fx,fy,fz applied at that fixed step")
     parser.add_argument("--rope-impulse", default="", help="step,rope,segment,fx,fy,fz applied to a rope segment")
     parser.add_argument("--touch", default="", help="comma-separated part indices to OnTouch at the drive step")
+    parser.add_argument("--touch2", default="", help="<sample>,<idx|idx,...|all>: a second OnTouch later in the trace")
     parser.add_argument("--reload", type=int, default=0, help="reload the level at this fixed step (second dump)")
     parser.add_argument("--stop", type=int, default=0, help="StopContraption at this fixed step and log the mass")
     parser.add_argument("--fps", type=int, default=0, help="pin the frame delta with Time.captureFramerate")
@@ -101,6 +102,8 @@ def main():
             lines.append(f"rope_impulse={args.rope_impulse}")
         if args.touch:
             lines.append(f"touch={args.touch}")
+        if args.touch2:
+            lines.append(f"touch2={args.touch2}")
         if args.reload > 0:
             lines.append(f"reload={args.reload}")
         if args.stop > 0:

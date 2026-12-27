@@ -7,6 +7,11 @@
     "fan_limit_speed": 2.8818480274162748,
     "fan_max_force": 14.183098839165321,
     "fan_max_speed": 6.078470931070852,
+    "frame_buoyancy": [
+      0.0,
+      9.200000000000001,
+      0.0
+    ],
     "motor_force_half": 44.81964301095844,
     "motor_max_force": 63.38454700681792,
     "motor_max_speed": 19.015364102045375,
@@ -16,8 +21,38 @@
     "rocket_factor_t2": 1.0,
     "rocket_factor_t4_5": 0.5,
     "rocket_factor_t5_2": -0.20000000000000018,
+    "tail_lift": [
+      1.4879849354320511,
+      0.24799748923867518,
+      -0.0
+    ],
     "tnt_impulse_d2": 8.838834764831843,
-    "tnt_impulse_d2_mass0_2": 4.419417382415921
+    "tnt_impulse_d2_mass0_2": 4.419417382415921,
+    "umbrella_right_drag": [
+      -2.0,
+      -0.0,
+      -0.0
+    ],
+    "umbrella_up_drag": [
+      0.0,
+      0.25,
+      0.0
+    ],
+    "wind_force": [
+      2.0,
+      4.0,
+      0.0
+    ],
+    "wind_velocity": [
+      3.5777087639996634,
+      7.155417527999327,
+      0.0
+    ],
+    "wings_lift": [
+      0.30922591331804417,
+      -0.8246024355147845,
+      -0.0
+    ]
   },
   "constants": {
     "Part_Balloon_01_SET": {

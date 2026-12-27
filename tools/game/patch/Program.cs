@@ -63,6 +63,30 @@ namespace PigPatch
         private static readonly (string Type, string Method, string Hook)[] FactorForceHooks =
         [
             ("TNT", "AddExplosionForce", "TntForce"),
+            ("TNTBox", "AddExplosionForce", "TntForce"),
+        ];
+
+        // Generic all-sites hooks for force sources without a dedicated hook: every
+        // AddForce / AddForceAtPosition call in the method is wrapped and logged with its
+        // IL-order site ordinal. The call arguments are spilled to locals and restored, so
+        // the insertion does not depend on an op_Multiply pattern.
+        private static readonly (string Type, string Method, string AddHook, string AtHook)[] SiteForceHooks =
+        [
+            ("Umbrella", "FixedUpdate", "ForceSite", "ForceSiteAt"),
+            ("PoweredUmbrella", "FixedUpdate", "ForceSite", "ForceSiteAt"),
+            ("Tail", "FixedUpdate", "ForceSite", "ForceSiteAt"),
+            ("Wings", "FixedUpdate", "ForceSite", "ForceSiteAt"),
+            ("Frame", "FixedUpdate", "ForceSite", "ForceSiteAt"),
+            ("WindArea", "FixedUpdate", "ForceSite", "ForceSiteAt"),
+        ];
+
+        // Entry snapshots taken before the method clears the inherited WindVelocity.
+        private static readonly (string Type, string Method, string Hook)[] WindSnapshotHooks =
+        [
+            ("Tail", "FixedUpdate", "WindInput"),
+            ("Wings", "FixedUpdate", "WindInput"),
+            ("Umbrella", "FixedUpdate", "WindInput"),
+            ("PoweredUmbrella", "FixedUpdate", "WindInput"),
         ];
 
         // Methods whose float return value feeds a force law (MotorWheel::SpeedInDirection).
@@ -80,6 +104,9 @@ namespace PigPatch
             ("fan-left-exponent", "FanPropeller", "FixedUpdate", 1.5f, 1.2f, true),
             ("fan-rotor-blend", "FanPropeller", "FixedUpdate", 0.5f, 0.6f, false),
             ("tnt-exponent", "TNT", "AddExplosionForce", 1.5f, 1.25f, true),
+            ("umbrella-drag", "Umbrella", "FixedUpdate", 0.5f, 0.6f, false),
+            ("wings-lift-curve", "Wings", "Start", 1.5f, 1.2f, false),
+            ("tail-angle-offset", "Tail", "FixedUpdate", 30f, 35f, false),
         ];
 
         private static int Main(string[] args)
@@ -300,6 +327,44 @@ namespace PigPatch
                 }
                 InsertFactorForceHook(method, Import(hookName));
                 Console.WriteLine($"patched {typeName}::{methodName} factor force call -> PigProbe.{hookName}");
+                patched++;
+            }
+
+            foreach ((string typeName, string methodName, string addName, string atName) in SiteForceHooks)
+            {
+                TypeDefinition type = FindType(module, typeName);
+                MethodDefinition method = type == null ? null : FindMethod(type, methodName);
+                if (method == null || !method.HasBody)
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} (not in this build)");
+                    continue;
+                }
+                if (AlreadyHooked(method, addName) || AlreadyHooked(method, atName))
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} force sites (already hooked)");
+                    continue;
+                }
+                int sites = InsertSiteForceHooks(method, Import(addName), Import(atName));
+                Console.WriteLine($"patched {typeName}::{methodName} force sites={sites} -> PigProbe.{addName}/{atName}");
+                patched++;
+            }
+
+            foreach ((string typeName, string methodName, string hookName) in WindSnapshotHooks)
+            {
+                TypeDefinition type = FindType(module, typeName);
+                MethodDefinition method = type == null ? null : FindMethod(type, methodName);
+                if (method == null || !method.HasBody)
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} (not in this build)");
+                    continue;
+                }
+                if (AlreadyHooked(method, hookName))
+                {
+                    Console.WriteLine($"skip {typeName}::{methodName} wind snapshot (already hooked)");
+                    continue;
+                }
+                InsertHook(method, Import(hookName));
+                Console.WriteLine($"patched {typeName}::{methodName} wind snapshot -> PigProbe.{hookName}");
                 patched++;
             }
 
@@ -550,6 +615,93 @@ namespace PigPatch
                 il.InsertAfter(after, instruction);
                 after = instruction;
             }
+        }
+
+        private static int InsertSiteForceHooks(MethodDefinition method, MethodReference addHook, MethodReference atHook)
+        {
+            ILProcessor il = method.Body.GetILProcessor();
+            List<Instruction> calls = [];
+            foreach (Instruction instruction in method.Body.Instructions)
+            {
+                if (instruction.OpCode == OpCodes.Callvirt
+                    && instruction.Operand is MethodReference target
+                    && target.DeclaringType != null
+                    && target.DeclaringType.Name == "Rigidbody"
+                    && (target.Name == "AddForce" || target.Name == "AddForceAtPosition"))
+                {
+                    calls.Add(instruction);
+                }
+            }
+            if (calls.Count == 0)
+            {
+                throw new InvalidOperationException("no force call in " + method.FullName);
+            }
+            int site = 0;
+            foreach (Instruction call in calls)
+            {
+                MethodReference target = (MethodReference)call.Operand;
+                bool atPosition = target.Name == "AddForceAtPosition";
+                int modeIndex = -1;
+                if (atPosition && target.Parameters.Count == 3)
+                {
+                    modeIndex = 2;
+                }
+                else if (!atPosition && target.Parameters.Count == 2)
+                {
+                    modeIndex = 1;
+                }
+                VariableDefinition body = new VariableDefinition(target.DeclaringType);
+                VariableDefinition force = new VariableDefinition(target.Parameters[0].ParameterType);
+                VariableDefinition position = atPosition ? new VariableDefinition(target.Parameters[1].ParameterType) : null;
+                VariableDefinition mode = modeIndex >= 0 ? new VariableDefinition(target.Parameters[modeIndex].ParameterType) : null;
+                method.Body.Variables.Add(body);
+                method.Body.Variables.Add(force);
+                if (position != null)
+                {
+                    method.Body.Variables.Add(position);
+                }
+                if (mode != null)
+                {
+                    method.Body.Variables.Add(mode);
+                }
+                method.Body.MaxStackSize = Math.Max(method.Body.MaxStackSize + 6, 14);
+                List<Instruction> sequence = [];
+                if (mode != null)
+                {
+                    sequence.Add(il.Create(OpCodes.Stloc, mode));
+                }
+                if (position != null)
+                {
+                    sequence.Add(il.Create(OpCodes.Stloc, position));
+                }
+                sequence.Add(il.Create(OpCodes.Stloc, force));
+                sequence.Add(il.Create(OpCodes.Stloc, body));
+                sequence.Add(il.Create(OpCodes.Ldarg_0));
+                sequence.Add(il.Create(OpCodes.Ldloc, body));
+                sequence.Add(il.Create(OpCodes.Ldloc, force));
+                if (position != null)
+                {
+                    sequence.Add(il.Create(OpCodes.Ldloc, position));
+                }
+                sequence.Add(il.Create(OpCodes.Ldc_I4, site));
+                sequence.Add(il.Create(OpCodes.Call, atPosition ? atHook : addHook));
+                sequence.Add(il.Create(OpCodes.Ldloc, body));
+                sequence.Add(il.Create(OpCodes.Ldloc, force));
+                if (position != null)
+                {
+                    sequence.Add(il.Create(OpCodes.Ldloc, position));
+                }
+                if (mode != null)
+                {
+                    sequence.Add(il.Create(OpCodes.Ldloc, mode));
+                }
+                foreach (Instruction instruction in sequence)
+                {
+                    il.InsertBefore(call, instruction);
+                }
+                site++;
+            }
+            return site;
         }
 
         private static int Mutate(string assemblyPath, string mutant)

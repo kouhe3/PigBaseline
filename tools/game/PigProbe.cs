@@ -58,6 +58,10 @@ public static class PigProbe
     static int impulseStep = -1;
     static int[] touchParts = new int[0];
     static bool touchAll;
+    static int touch2Step = -1;
+    static int[] touch2Parts = new int[0];
+    static bool touch2All;
+    static bool touch2Applied;
     static int impulseBody;
     static Vector3 impulse;
     static bool impulseApplied;
@@ -307,6 +311,33 @@ public static class PigProbe
                     }
                     touchParts = new int[count];
                     Array.Copy(parsed, touchParts, count);
+                }
+                else if (line.StartsWith("touch2=", StringComparison.Ordinal))
+                {
+                    string[] fields = line.Substring(7).Split(',');
+                    if (fields.Length >= 2)
+                    {
+                        int step;
+                        if (int.TryParse(fields[0].Trim(), out step) && step > 0)
+                        {
+                            touch2Step = step;
+                        }
+                        string rest = fields[1].Trim();
+                        touch2All = rest == "all";
+                        List<int> indices = new List<int>();
+                        if (!touch2All)
+                        {
+                            for (int f = 1; f < fields.Length; f++)
+                            {
+                                int index;
+                                if (int.TryParse(fields[f].Trim(), out index))
+                                {
+                                    indices.Add(index);
+                                }
+                            }
+                        }
+                        touch2Parts = indices.ToArray();
+                    }
                 }
                 else if (line.StartsWith("rope_impulse=", StringComparison.Ordinal))
                 {
@@ -1103,6 +1134,107 @@ public static class PigProbe
             AppendValue(line, "factor", forceFactor);
             AppendValue(line, "m_explosionImpulse", Get(component, "m_explosionImpulse"));
             AppendValue(line, "mass", rigidbody.mass);
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("FORCE ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    // Entry snapshot of BasePart.WindVelocity. Tail/Wings/Umbrella read it at the top of
+    // FixedUpdate and clear it in the same step, so the force-site rows only see zero.
+    public static void WindInput(object part)
+    {
+        try
+        {
+            Component component = part as Component;
+            if (component == null)
+            {
+                return;
+            }
+            object contraption = Get(component, "contraption");
+            Vector3 wind = Vector3.zero;
+            object value = Get(component, "WindVelocity");
+            if (value is Vector3)
+            {
+                wind = (Vector3)value;
+            }
+            StringBuilder line = new StringBuilder();
+            line.Append("FORCEIN p").Append(PartIndex(contraption, component)).Append(' ').Append(component.GetType().Name);
+            AppendValue(line, "t", Time.fixedTime);
+            line.Append(" wind=").Append(F(wind.x)).Append(',').Append(F(wind.y)).Append(',').Append(F(wind.z));
+            Write(line.ToString());
+        }
+        catch (Exception error)
+        {
+            Write("FORCEIN ERR " + error.GetType().Name + " " + error.Message);
+        }
+    }
+
+    // Generic per-call-site force logging for sources without a dedicated hook. The site
+    // ordinal counts AddForce / AddForceAtPosition calls in IL order inside the method.
+    public static void ForceSite(object part, object body, Vector3 force, int site)
+    {
+        LogForceSite(part, body, force, Vector3.zero, false, site);
+    }
+
+    public static void ForceSiteAt(object part, object body, Vector3 force, Vector3 position, int site)
+    {
+        LogForceSite(part, body, force, position, true, site);
+    }
+
+    static void LogForceSite(object part, object body, Vector3 force, Vector3 position, bool atPosition, int site)
+    {
+        try
+        {
+            Component component = part as Component;
+            if (component == null)
+            {
+                return;
+            }
+            Rigidbody rigidbody = body as Rigidbody;
+            object contraption = Get(component, "contraption");
+            Vector3 velocity = rigidbody == null ? Vector3.zero : rigidbody.velocity;
+            Transform transform = component.transform;
+            Vector3 right = transform.right;
+            Vector3 up = transform.up;
+            Vector3 forward = transform.forward;
+            StringBuilder line = new StringBuilder();
+            line.Append("FORCE p").Append(PartIndex(contraption, component)).Append(' ').Append(component.GetType().Name);
+            AppendValue(line, "t", Time.fixedTime);
+            AppendValue(line, "site", site);
+            line.Append(" fv=").Append(F(force.x)).Append(',').Append(F(force.y)).Append(',').Append(F(force.z));
+            line.Append(" v=").Append(F(velocity.x)).Append(',').Append(F(velocity.y)).Append(',').Append(F(velocity.z));
+            line.Append(" right=").Append(F(right.x)).Append(',').Append(F(right.y)).Append(',').Append(F(right.z));
+            line.Append(" up=").Append(F(up.x)).Append(',').Append(F(up.y)).Append(',').Append(F(up.z));
+            line.Append(" forward=").Append(F(forward.x)).Append(',').Append(F(forward.y)).Append(',').Append(F(forward.z));
+            if (atPosition)
+            {
+                line.Append(" at=").Append(F(position.x)).Append(',').Append(F(position.y)).Append(',').Append(F(position.z));
+            }
+            AppendValue(line, "dt", Time.fixedDeltaTime);
+            AppendValue(line, "maxF", Get(component, "m_maximumForce"));
+            AppendValue(line, "m_force", Get(component, "m_force"));
+            AppendValue(line, "m_enabled", Get(component, "m_enabled"));
+            AppendValue(line, "m_open", Get(component, "m_open"));
+            AppendValue(line, "m_timer", Get(component, "m_timer"));
+            AppendValue(line, "m_moveTime", Get(component, "m_moveTime"));
+            AppendValue(line, "m_isConnected", Get(component, "m_isConnected"));
+            AppendValue(line, "m_hasPower", Get(component, "m_hasPower"));
+            AppendValue(line, "liftConstant", Get(component, "liftConstant"));
+            AppendValue(line, "flipped", Get(component, "m_flipped"));
+            AppendValue(line, "isInWater", Get(component, "isInWater"));
+            object handle = Get(component, "windDirectionHandle");
+            if (handle is Vector3)
+            {
+                Vector3 direction = (Vector3)handle;
+                line.Append(" wdir=").Append(F(direction.x)).Append(',').Append(F(direction.y)).Append(',').Append(F(direction.z));
+                Vector3 place = transform.position;
+                line.Append(" pos=").Append(F(place.x)).Append(',').Append(F(place.y)).Append(',').Append(F(place.z));
+            }
+            AppendValue(line, "m_windPowerFactor", Get(component, "m_windPowerFactor"));
+            AppendValue(line, "windEnabled", Get(component, "windEnabled"));
             Write(line.ToString());
         }
         catch (Exception error)
@@ -1935,6 +2067,30 @@ public static class PigProbe
                     InvokeTouch(traceParts[index]);
                 }
                 LogPowerParts(traceContraption);
+            }
+            if (touch2Step > 0 && !touch2Applied && traceSamples >= touch2Step)
+            {
+                touch2Applied = true;
+                if (traceParts != null)
+                {
+                    if (touch2All)
+                    {
+                        for (int t = 0; t < traceParts.Length; t++)
+                        {
+                            InvokeTouch(traceParts[t]);
+                        }
+                    }
+                    for (int t = 0; t < touch2Parts.Length; t++)
+                    {
+                        int index = touch2Parts[t];
+                        if (index < 0 || index >= traceParts.Length)
+                        {
+                            Write("DRIVE touch2 bad body " + index);
+                            continue;
+                        }
+                        InvokeTouch(traceParts[index]);
+                    }
+                }
             }
             if (impulseStep > 0 && !impulseApplied && traceSamples >= impulseStep)
             {
